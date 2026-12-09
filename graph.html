@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graph</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <!-- Cytoscape.js draws the network -->
+  <script src="assets/lib/cytoscape/cytoscape.min.js"></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap" id="main">
+    <p class="eyebrow">Graph</p>
+    <h1 id="graph-title">The knowledge graph</h1>
+    <p id="graph-intro" class="muted">Every circle is a resource with its own identifier; every arrow is a triple. Click a node to open its page; drag to rearrange.</p>
+    <div class="graph-controls">
+      <label><input type="checkbox" id="show-themes" checked> themes</label>
+      <label><input type="checkbox" id="show-interps" checked> interpretations</label>
+      <label><input type="checkbox" id="show-external"> links to Wikidata and the GND</label>
+      <label><input type="checkbox" id="show-vocab"> our own vocabulary</label>
+      <label><input type="checkbox" id="show-labels"> arrow labels</label>
+      <span id="graph-count" class="muted"></span>
+    </div>
+    <div id="cy" role="img" aria-label="Network drawing of the knowledge graph"></div>
+    <p class="legend" id="legend"></p>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <!-- graph.html shows the whole graph; graph.html?id=Byron shows Byron and his
+       direct neighbours. Nothing here needs changing: it reads data/edition.ttl. -->
+  <script type="module">
+    import { renderChrome, loadGraph, kindPattern, esc, $, param, showError, explainLoadError, NS, externalName } from "./assets/js/edition.js";
+
+    await renderChrome("graph.html");
+    const COLOURS = {
+      document: ["#B4500C", "round-rectangle", "document"],
+      person: ["#1F5F8B", "ellipse", "person"],
+      place: ["#2E6B3A", "ellipse", "place"],
+      work: ["#7A3E8C", "ellipse", "work"],
+      event: ["#9A3B3B", "hexagon", "event"],
+      theme: ["#8A6D1F", "round-tag", "theme"],
+      interpretation: ["#5A6070", "diamond", "interpretation"],
+      agent: ["#3D4350", "round-triangle", "editor"],
+      vocab: ["#9AA3B2", "round-rectangle", "our vocabulary"],
+      external: ["#C9C2B6", "ellipse", "Wikidata / GND"],
+      other: ["#7D8597", "ellipse", "other"],
+    };
+
+    try {
+      const g = await loadGraph();
+      const base = g.base;
+      const focusId = param("id");
+      const focus = focusId ? g.iriOf(focusId) : null;
+
+      // 1. What kind of thing is each resource? (first match wins)
+      const kind = new Map();
+      const mark = (k, pattern) => g.select(`SELECT DISTINCT ?x WHERE { ${pattern} }`)
+        .forEach((r) => { if (!kind.has(r.x.value)) kind.set(r.x.value, k); });
+      mark("vocab", `{ ?x a rdfs:Class } UNION { ?x a rdf:Property } UNION { ?x a owl:Class } UNION { ?x a owl:ObjectProperty } UNION { ?x a owl:DatatypeProperty } UNION { ?x a skos:ConceptScheme }`);
+      mark("document", `?x a/rdfs:subClassOf* <${base}EditionDocument>`);
+      mark("interpretation", `?x a/rdfs:subClassOf* <${base}Interpretation>`);
+      mark("person", kindPattern("person"));
+      mark("place", kindPattern("place"));
+      mark("work", kindPattern("work"));
+      mark("event", `?x a/rdfs:subClassOf* schema:Event`);
+      mark("theme", `?x a skos:Concept`);
+      mark("agent", `?x a <http://www.w3.org/ns/prov#Agent>`);
+
+      // 2. Every triple whose object is a resource (not a literal); rdf:type is left out.
+      const triples = g.select(`SELECT ?s ?p ?o WHERE { ?s ?p ?o FILTER(isIRI(?o)) FILTER(?p NOT IN (rdf:type, rdf:predicate)) }`);
+      const labelOf = (iri) => g.labels.get(iri) || externalName(iri) || g.compact(iri);
+
+      const draw = () => {
+        const show = {
+          theme: $("#show-themes").checked,
+          interpretation: $("#show-interps").checked,
+          external: $("#show-external").checked,
+          vocab: $("#show-vocab").checked,
+        };
+        const kindOf = (iri) => g.isInternal(iri) ? (kind.get(iri) || "other") : "external";
+        const visible = (iri) => {
+          const k = kindOf(iri);
+          if (k === "external") return show.external && !(iri.startsWith(NS.schema) || iri.startsWith(NS.foaf) || iri.startsWith(NS.rdfs) || iri.startsWith(NS.skos) || iri.startsWith(NS.dcterms));
+          return show[k] !== false;
+        };
+        let edges = triples.filter((t) => visible(t.s.value) && visible(t.o.value));
+        if (focus) edges = edges.filter((t) => t.s.value === focus || t.o.value === focus);
+        const nodes = new Set(edges.flatMap((t) => [t.s.value, t.o.value]));
+        if (focus) nodes.add(focus);
+
+        const elements = [
+          ...[...nodes].map((iri) => {
+            const k = kindOf(iri);
+            return { data: { id: iri, label: labelOf(iri), colour: COLOURS[k][0], shape: COLOURS[k][1], size: k === "document" ? 46 : k === "external" ? 18 : 30 }, classes: iri === focus ? "focus" : "" };
+          }),
+          ...edges.map((t, n) => ({ data: { id: "e" + n, source: t.s.value, target: t.o.value, label: g.labels.get(t.p.value) || g.compact(t.p.value),
+            dashed: t.p.value === NS.rdf + "subject" || t.p.value === NS.rdf + "object" ? "dashed" : "solid" } })),
+        ];
+        $("#graph-count").textContent = `${nodes.size} nodes, ${edges.length} arrows`;
+        const showLabels = $("#show-labels").checked;
+        const cy = cytoscape({
+          container: $("#cy"),
+          elements,
+          wheelSensitivity: 0.2,
+          style: [
+            { selector: "node", style: { "background-color": "data(colour)", shape: "data(shape)", width: "data(size)", height: "data(size)",
+              label: "data(label)", "font-size": 11, "font-family": "system-ui, sans-serif", color: "#1F2430", "text-valign": "bottom", "text-margin-y": 4,
+              "text-wrap": "wrap", "text-max-width": 120, "text-background-color": "#FAF7F2", "text-background-opacity": 0.8, "text-background-padding": 1 } },
+            { selector: "node.focus", style: { "border-width": 4, "border-color": "#F28C38" } },
+            { selector: "edge", style: { width: 1.4, "line-color": "#B8AFA2", "target-arrow-color": "#B8AFA2", "target-arrow-shape": "triangle", "curve-style": "bezier", "line-style": "data(dashed)",
+              label: showLabels ? "data(label)" : "", "font-size": 9, color: "#5A6070", "text-rotation": "autorotate", "text-background-color": "#FAF7F2", "text-background-opacity": 0.9 } },
+            { selector: "edge:selected", style: { label: "data(label)", "line-color": "#F28C38", "target-arrow-color": "#F28C38" } },
+            { selector: "node:selected", style: { "border-width": 3, "border-color": "#F28C38" } },
+          ],
+          layout: focus ? { name: "concentric", concentric: (n) => (n.id() === focus ? 2 : 1), levelWidth: () => 1, minNodeSpacing: 90, animate: false }
+                        : { name: "cose", animate: false, randomize: true, nodeRepulsion: () => 60000, idealEdgeLength: () => 130,
+                            nodeOverlap: 40, gravity: 0.15, numIter: 2500, componentSpacing: 120, padding: 20 },
+        });
+        // never zoom in so far that a small graph looks enormous
+        const maxZoom = focus ? 1.6 : 1.1;
+        if (cy.zoom() > maxZoom) { cy.zoom(maxZoom); cy.center(); }
+        cy.on("tap", "node", (evt) => {
+          const iri = evt.target.id();
+          const page = g.pageFor(iri);
+          if (page) location.href = page;
+          else window.open(iri, "_blank", "noopener");
+        });
+      };
+
+      if (focus) {
+        $("#graph-title").textContent = labelOf(focus);
+        $("#graph-intro").innerHTML = `${esc(labelOf(focus))} and everything directly linked to it.
+          <a href="${g.pageFor(focus) || "#"}">Open its page</a> · <a href="graph.html">Show the whole graph</a>`;
+        $("#show-labels").checked = true;
+        $("#show-external").checked = true;
+      }
+      for (const box of document.querySelectorAll(".graph-controls input")) box.addEventListener("change", draw);
+      $("#legend").innerHTML = Object.values(COLOURS).filter(([, , name]) => name !== "other")
+        .map(([colour, , name]) => `<span><i class="dot" style="background:${colour}"></i>${esc(name)}</span>`).join("") +
+        `<span class="muted">· dashed arrows: what an interpretation is about</span>`;
+      draw();
+    } catch (e) {
+      showError("#main", "The graph could not be drawn", explainLoadError(e));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redirecting…</title>
+  <style>body { font-family: system-ui, sans-serif; background: #FAF7F2; color: #3D4350; margin: 0; padding: 48px 24px; } main { max-width: 720px; margin: 0 auto; } a { color: #B4500C; }</style>
+  <!--
+    GitHub Pages shows this page for every address that has no file.
+    It makes the identifiers of the edition work as web addresses:
+      https://you.github.io/your-edition/id/Byron
+    has no file, so GitHub shows this page, which sends the reader to
+      https://you.github.io/your-edition/entity.html?id=Byron
+    For this to work, "baseIRI" in edition.json (and the ed: prefix in
+    edition.ttl) must be your site's address followed by id/.
+    You do not need to change this file.
+  -->
+  <script>
+    (async () => {
+      const path = location.pathname;
+      const at = path.indexOf("/id/");
+      if (at < 0) return show();
+      const root = path.slice(0, at + 1);
+      const id = decodeURIComponent(path.slice(at + 4).replace(/\/+$/, ""));
+      if (!id) return show(root);
+      let page = "entity.html";
+      try {
+        const config = await (await fetch(root + "edition.json")).json();
+        if ((config.documents || []).some((d) => d.id === id)) page = "document.html";
+      } catch { /* fall back to the entity page */ }
+      location.replace(root + page + "?id=" + encodeURIComponent(id));
+    })();
+
+    function show(root) {
+      if (!root) {
+        const first = location.pathname.split("/").filter(Boolean)[0];
+        root = location.hostname.endsWith("github.io") && first ? `/${first}/` : "/";
+      }
+      document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("main").innerHTML =
+          `<h1>Page not found</h1><p>There is nothing at this address. <a href="${root}">Go to the home page of the edition</a>.</p>`;
+      });
+    }
+  </script>
+</head>
+<body>
+  <main id="main"><p>Opening…</p></main>
+</body>
+</html>

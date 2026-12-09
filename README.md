@@ -29,7 +29,7 @@ It already contains a **sample edition**, *Two Accounts of a Ghost-Story Contest
 | `data/queries.rq` | Your research questions and their SPARQL queries | **Yes** |
 | `about.html` | The About page: credits, editorial principles | **Yes**: the text between the marked lines |
 | `img/` | Your facsimile images, if their licence allows | If you have images |
-| `*.html` (other pages), `assets/` | The website itself | No |
+| `*.html` (other pages), `404.html`, `assets/` | The website itself (`404.html` makes your identifiers open their pages) | No |
 
 ## 3. Replace the sample with your edition
 
@@ -41,6 +41,8 @@ Fill in `title`, `subtitle`, `editor`, `institution`, `year`, `intro` and `licen
 ```json
 "baseIRI": "https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/id/"
 ```
+
+This matters: with it, every identifier in your graph is also a web address. `…/id/Byron` opens Byron's page on your site, so others can cite and link your entities.
 
 List your documents in reading order. The `id` is the TEI file name without `.xml`:
 
@@ -68,6 +70,9 @@ Every `ID` you use in a `@ref` needs an entry here (`<person xml:id="ID">`, `<pl
 2. Describe every document, person, place and work, **using exactly the same IDs** as in your TEI (`ed:ID`).
 3. Link people and places to Wikidata or the GND with `schema:sameAs`.
 4. Declare your own terms in RDFS, build your SKOS scheme, and record at least one interpretation with its source.
+5. Put your name in `ed:editor` (section 6 of the sample) and keep `prov:wasAttributedTo ed:editor` on your interpretations: it records who made each claim.
+
+Look at your graph on the site's **Graph** page: every node is a resource, every arrow a triple. Click a node to open its page, or open `graph.html?id=ID` to see one entity and its neighbours.
 
 The sample shows each of these, section by section. Validate the file before you commit (e.g. with the Turtle validator from class). If it has a syntax error, every page of the site shows the error and its line number.
 
@@ -99,6 +104,7 @@ Then open <http://localhost:8000>.
 ## 6. Before you submit
 
 - [ ] The **Check** page shows no red items, and you can explain every orange one
+- [ ] Opening one of your identifiers (`…/id/SOMETHING`) in the browser leads to its page
 - [ ] 3–5 documents, each with a facsimile link
 - [ ] Every person and place linked to Wikidata or the GND (or the report says why not)
 - [ ] Your own terms declared in RDFS (labels in English and German, comment, domain, range)
@@ -115,4 +121,5 @@ Submit: the address of your site, the address of your repository, and your repor
 - Sample texts: Mary Shelley, Introduction (1831), and the Preface to *Frankenstein* (1818). Public domain. Transcription from the [Standard Ebooks](https://standardebooks.org/ebooks/mary-shelley/frankenstein) edition (CC0).
 - [CETEIcean](https://github.com/TEIC/CETEIcean) displays the TEI in the browser (BSD-2-Clause, see `assets/lib/ceteicean/LICENSE.md`).
 - [Oxigraph](https://github.com/oxigraph/oxigraph) runs SPARQL in the browser (MIT or Apache-2.0, see `assets/lib/oxigraph/LICENSE.md`).
+- [Cytoscape.js](https://js.cytoscape.org) draws the graph (MIT, see `assets/lib/cytoscape/LICENSE`).
 - Template code: see `LICENSE`.

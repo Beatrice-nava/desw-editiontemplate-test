@@ -51,13 +51,15 @@ ORDER BY ?document
 
 # Q: Which claims in this edition are interpretations, and what are they based on?
 # Interpretations are statements about statements: rdf:subject, rdf:predicate, rdf:object.
-SELECT ?claim ?certainty ?evidence ?source
+# prov:wasAttributedTo says who made each one.
+SELECT ?claim ?certainty ?evidence ?source ?by
 WHERE {
   ?i a ed:Interpretation ;
      rdfs:label ?claim ;
      ed:certainty ?certainty ;
      ed:evidence ?evidence ;
      dcterms:source/dcterms:title ?source .
+  OPTIONAL { ?i prov:wasAttributedTo/foaf:name ?by }
 }
 
 # Q: Who took part in Byron’s proposal, and what came of it?

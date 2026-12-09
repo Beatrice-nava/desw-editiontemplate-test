@@ -36,6 +36,12 @@
       if (!config.editor || /\[.*\]/.test(config.editor)) add("warn", "Fill in your name as \"editor\" in edition.json.");
       if (!config.baseIRI) add("fail", "\"baseIRI\" is missing in edition.json.");
       else if (/example\.org/.test(config.baseIRI)) add("warn", "\"baseIRI\" is still the sample address (example.org).", ["Use your site’s address followed by id/, e.g. https://your-username.github.io/your-edition/id/, and the same value for the ed: prefix in edition.ttl."]);
+      const siteId = location.href.replace(/check\.html.*$/, "") + "id/";
+      if (location.hostname.endsWith("github.io") && config.baseIRI && config.baseIRI !== siteId && !/example\.org/.test(config.baseIRI)) {
+        add("warn", "\"baseIRI\" is not this site’s address, so your identifiers will not open their pages.", [`This site: ${siteId}`, `baseIRI: ${config.baseIRI}`]);
+      } else if (location.hostname.endsWith("github.io") && config.baseIRI === siteId) {
+        add("ok", "Your identifiers are web addresses of this site: they open their pages.");
+      }
     } catch (e) {
       add("fail", "edition.json could not be read.", [explainLoadError(e)]);
     }

@@ -27,6 +27,7 @@
 @prefix schema:  <http://schema.org/> .
 @prefix wd:      <http://www.wikidata.org/entity/> .
 @prefix gnd:     <https://d-nb.info/gnd/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
 
 
 # ---------------------------------------------------------------------
@@ -211,8 +212,15 @@ ed:ghostStoryProposal a ed:Suggestion ;
 # ---------------------------------------------------------------------
 # 6. Interpretations: claims with their source and our certainty
 #    Each one names the claim (rdf:subject, rdf:predicate, rdf:object),
-#    quotes its evidence and says where it comes from.
+#    quotes its evidence, says where it comes from, and who made it
+#    (prov:wasAttributedTo, from the W3C provenance vocabulary PROV-O).
 # ---------------------------------------------------------------------
+
+# You, the editor. Add your ORCID if you have one:
+#   schema:sameAs <https://orcid.org/0000-0000-0000-0000> .
+ed:editor a prov:Agent ;
+    foaf:name "[Your name]" ;
+    rdfs:label "[Your name], editor of this edition"@en .
 
 ed:interp-preface-author a ed:Interpretation ;
     rdfs:label "Percy Bysshe Shelley wrote the 1818 Preface"@en ;
@@ -222,6 +230,7 @@ ed:interp-preface-author a ed:Interpretation ;
     dcterms:source ed:introduction-1831 ;
     ed:evidence "As far as I can recollect, it was entirely written by him."@en ;
     ed:certainty "high" ;
+    prov:wasAttributedTo ed:editor ;
     rdfs:comment "The Preface was printed anonymously in the author’s voice. The attribution rests on Mary Shelley’s 1831 Introduction, written fourteen years later."@en .
 
 ed:interp-fantasmagoriana a ed:Interpretation ;
@@ -232,6 +241,7 @@ ed:interp-fantasmagoriana a ed:Interpretation ;
     dcterms:source ed:introduction-1831 ;
     ed:evidence "Some volumes of ghost stories, translated from the German into French"@en ;
     ed:certainty "high" ;
+    prov:wasAttributedTo ed:editor ;
     rdfs:comment "Editorial identification: the text gives no title, but describes a French anthology translated from German, which matches the Fantasmagoriana (1812)."@en .
 
 

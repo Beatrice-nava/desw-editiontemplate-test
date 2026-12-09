@@ -13,6 +13,7 @@ export const NS = {
   dcterms: "http://purl.org/dc/terms/",
   schema: "http://schema.org/",
   owl: "http://www.w3.org/2002/07/owl#",
+  prov: "http://www.w3.org/ns/prov#",
 };
 
 /** Which rdf:types count as people, places and works (subclasses count too). */
@@ -67,6 +68,7 @@ export function loadConfig() {
 const NAV = [
   ["index.html", "Home"],
   ["entities.html", "Index"],
+  ["graph.html", "Graph"],
   ["query.html", "Queries"],
   ["data.html", "Data"],
   ["about.html", "About"],
@@ -93,7 +95,7 @@ export async function renderChrome(active) {
         ${config.licence ? `Licence: <a href="${esc(config.licenceUrl || "#")}">${esc(config.licence)}</a>.` : ""}</p>
         <p class="muted">${esc(config.institution || "")} · <a href="check.html">Check this edition</a> ·
         Built with the DESW edition template, using <a href="https://github.com/oxigraph/oxigraph">Oxigraph</a>
-        and <a href="https://github.com/TEIC/CETEIcean">CETEIcean</a>.</p>
+        <a href="https://github.com/TEIC/CETEIcean">CETEIcean</a> and <a href="https://js.cytoscape.org">Cytoscape.js</a>.</p>
       </div>`;
   }
   return config;

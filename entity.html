@@ -72,14 +72,16 @@
         `<h3>${esc(inverseName(p))}</h3><ul>${subjects.map((s) => `<li>${g.termHTML(s)}</li>`).join("")}</ul>`).join("");
 
       // interpretations that concern this entity
-      const interps = g.select(`SELECT DISTINCT ?i ?claim ?evidence ?certainty ?source WHERE {
+      const interps = g.select(`SELECT DISTINCT ?i ?claim ?evidence ?certainty ?source ?by WHERE {
           ?i rdf:subject|rdf:object <${iri}> .
           OPTIONAL { ?i rdfs:label ?claim } OPTIONAL { ?i <${g.base}evidence> ?evidence }
-          OPTIONAL { ?i <${g.base}certainty> ?certainty } OPTIONAL { ?i dcterms:source ?source } }`);
+          OPTIONAL { ?i <${g.base}certainty> ?certainty } OPTIONAL { ?i dcterms:source ?source }
+          OPTIONAL { ?i prov:wasAttributedTo ?by } }`);
       const interpHTML = interps.map((r) => `<div class="interp"><b>${g.termHTML(r.i)}</b>
           ${r.evidence ? `<br>Evidence: <q>${esc(r.evidence.value)}</q>` : ""}
           ${r.source ? `<br>Source: ${g.termHTML(r.source)}` : ""}
-          ${r.certainty ? ` · certainty: ${esc(r.certainty.value)}` : ""}</div>`).join("");
+          ${r.certainty ? ` · certainty: ${esc(r.certainty.value)}` : ""}
+          ${r.by ? ` · by ${g.termHTML(r.by)}` : ""}</div>`).join("");
 
       $("#main").innerHTML = `
         <p class="eyebrow">${g.docIds.has(id) ? "Document" : "Entity"}</p>
@@ -87,12 +89,13 @@
         <div class="types">${types}</div>
         ${descriptions}
         ${links ? `<div class="links">${links}</div>` : ""}
-        ${g.docIds.has(id) ? `<p><a href="document.html?id=${encodeURIComponent(id)}">Read the document →</a></p>` : ""}
+        <p>${g.docIds.has(id) ? `<a href="document.html?id=${encodeURIComponent(id)}">Read the document →</a> · ` : ""}<a href="graph.html?id=${encodeURIComponent(id)}">See it in the graph →</a></p>
         ${statements ? `<h2>Statements</h2><div class="table-scroll"><table><tbody>${statements}</tbody></table></div>` : ""}
         ${interpHTML ? `<h2>Interpretations</h2>${interpHTML}` : ""}
         ${incomingHTML ? `<h2>Linked from</h2>${incomingHTML}` : ""}
         <h2>Identifier</h2>
-        <p class="iri">${esc(iri)}</p>`;
+        <p class="iri"><a href="${esc(iri)}">${esc(iri)}</a></p>
+        <p class="muted">This address identifies ${esc(label)} in the graph. Cite it, or use it in other datasets: it leads back to this page.</p>`;
     } catch (e) {
       showError("#main", "This entity could not be shown", explainLoadError(e));
     }
