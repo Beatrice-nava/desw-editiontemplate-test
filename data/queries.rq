@@ -49,6 +49,18 @@ WHERE {
 }
 ORDER BY ?document
 
+# Q: Where do the two texts talk about the weather, and what do they say?
+# Passage-level indexing: these triples are generated from ana="…" in the TEI
+# when the site loads (they are not in edition.ttl, so this query only runs on the site).
+SELECT ?document ?passage ?text
+WHERE {
+  ?p dcterms:subject ed:theme-weather ;
+     dcterms:isPartOf/dcterms:title ?document ;
+     rdfs:label ?passage ;
+     schema:description ?text .
+}
+ORDER BY ?document
+
 # Q: Which claims in this edition are interpretations, and what are they based on?
 # Interpretations are statements about statements: rdf:subject, rdf:predicate, rdf:object.
 # prov:wasAttributedTo says who made each one.

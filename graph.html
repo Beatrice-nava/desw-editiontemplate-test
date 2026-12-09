@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Graph</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
   <!-- Cytoscape.js draws the network -->
-  <script src="assets/lib/cytoscape/cytoscape.min.js"></script>
+  <script src="assets/lib/cytoscape/cytoscape.min.js?v=3"></script>
 </head>
 <body>
   <header id="site-header"></header>
@@ -31,7 +31,7 @@
   <!-- graph.html shows the whole graph; graph.html?id=Byron shows Byron and his
        direct neighbours. Nothing here needs changing: it reads data/edition.ttl. -->
   <script type="module">
-    import { renderChrome, loadGraph, kindPattern, esc, $, param, showError, explainLoadError, NS, externalName } from "./assets/js/edition.js";
+    import { renderChrome, loadGraph, kindPattern, esc, $, param, showError, explainLoadError, NS, externalName } from "./assets/js/edition.js?v=3";
 
     await renderChrome("graph.html");
     const COLOURS = {

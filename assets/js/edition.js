@@ -5,6 +5,15 @@
 import init, * as ox from "../lib/oxigraph/web.js";
 
 const RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+export const TEI_NS = "http://www.tei-c.org/ns/1.0";
+
+/** The id of a passage inside its document: its xml:id, else "p" + @n, else its position. */
+export function passageKey(el, position) {
+  const xmlId = el.getAttribute("xml:id") || el.getAttributeNS?.("http://www.w3.org/XML/1998/namespace", "id") || el.getAttribute("id");
+  if (xmlId) return xmlId;
+  const n = el.getAttribute("n");
+  return n ? `p${n}` : `passage${position}`;
+}
 const RDFS = "http://www.w3.org/2000/01/rdf-schema#";
 export const NS = {
   rdf: RDF, rdfs: RDFS,
@@ -124,6 +133,8 @@ export function loadGraph() {
     for (const m of ttl.matchAll(/^\s*PREFIX\s+([\w-]*):\s*<([^>]+)>/gim)) prefixes[m[1]] = m[2];
     const graph = new Graph(store, config, prefixes, ttl);
     graph.buildLabels();
+    await graph.indexPassages();
+    graph.buildLabels();
     return graph;
   })();
   return graphPromise;
@@ -141,6 +152,57 @@ export class Graph {
   }
 
   get size() { return this.store.size; }
+
+  /**
+   * Reads the TEI files and turns every @ana on a passage into triples:
+   *   <doc#p6> dcterms:isPartOf <doc> ; dcterms:subject <theme> ;
+   *            rdfs:label "Title, ¶ 6" ; schema:description "excerpt…" .
+   * So passages can be queried with SPARQL like everything else. These triples
+   * are generated each time the site loads: you write only the @ana in the TEI.
+   */
+  async indexPassages() {
+    this.generated = 0;
+    this.passageWarnings = [];
+    const lit = (text) => '"' + text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\s+/g, " ").trim() + '"';
+    const lines = [];
+    for (const doc of this.config.documents || []) {
+      let xml;
+      try {
+        const r = await fetch(doc.file, { cache: "no-cache" });
+        if (!r.ok) continue;
+        xml = new DOMParser().parseFromString(await r.text(), "application/xml");
+        if (xml.querySelector("parsererror")) continue;
+      } catch { continue; }
+      const docIri = this.iriOf(doc.id);
+      const title = this.labels.get(docIri) || doc.id;
+      const body = xml.getElementsByTagNameNS(TEI_NS, "text")[0];
+      if (!body) continue;
+      let count = 0;
+      for (const el of body.getElementsByTagNameNS(TEI_NS, "*")) {
+        if (!el.hasAttribute("ana")) continue;
+        count++;
+        const key = passageKey(el, count);
+        const iri = `${docIri}#${key}`;
+        const n = el.getAttribute("n");
+        lines.push(`<${iri}> <${NS.dcterms}isPartOf> <${docIri}> .`);
+        lines.push(`<${iri}> <${NS.rdfs}label> ${lit(`${title}, ${n ? "¶ " + n : key}`)} .`);
+        const text = el.textContent.replace(/\s+/g, " ").trim();
+        lines.push(`<${iri}> <${NS.schema}description> ${lit(text.length > 260 ? text.slice(0, 257) + "…" : text)} .`);
+        for (const token of el.getAttribute("ana").split(/\s+/).filter(Boolean)) {
+          const id = token.split("#").pop();
+          lines.push(`<${iri}> <${NS.dcterms}subject> <${this.iriOf(id)}> .`);
+        }
+      }
+    }
+    if (lines.length) {
+      try {
+        this.store.load(lines.join("\n"), { format: "application/n-triples" });
+        this.generated = lines.length;
+      } catch (e) {
+        this.passageWarnings.push(String(e));
+      }
+    }
+  }
 
   /** The PREFIX lines added to every query. On one line when running a query,
       so that line numbers in error messages match the student's own query. */
@@ -189,6 +251,7 @@ export class Graph {
   }
 
   isInternal(iri) { return this.base && iri.startsWith(this.base); }
+  isPassage(iri) { return this.isInternal(iri) && iri.slice(this.base.length).includes("#"); }
   idOf(iri) { return this.isInternal(iri) ? iri.slice(this.base.length) : null; }
   iriOf(id) { return this.base + id; }
 
@@ -196,6 +259,10 @@ export class Graph {
   pageFor(iri) {
     const id = this.idOf(iri);
     if (id === null) return null;
+    if (id.includes("#")) {
+      const [doc, frag] = id.split("#");
+      if (this.docIds.has(doc)) return `document.html?id=${encodeURIComponent(doc)}#${encodeURIComponent(frag)}`;
+    }
     return this.docIds.has(id) ? `document.html?id=${encodeURIComponent(id)}` : `entity.html?id=${encodeURIComponent(id)}`;
   }
 
@@ -235,6 +302,8 @@ export function externalName(iri) {
   if ((m = iri.match(/viaf\.org\/viaf\/(\d+)/))) return `VIAF ${m[1]}`;
   if ((m = iri.match(/geonames\.org\/(\d+)/))) return `GeoNames ${m[1]}`;
   if ((m = iri.match(/dbpedia\.org\/resource\/(.+)$/))) return `DBpedia ${decodeURIComponent(m[1])}`;
+  if ((m = iri.match(/vocab\.getty\.edu\/aat\/(\d+)/))) return `Getty AAT ${m[1]}`;
+  if ((m = iri.match(/orcid\.org\/([\d-X]+)/))) return `ORCID ${m[1]}`;
   return null;
 }
 

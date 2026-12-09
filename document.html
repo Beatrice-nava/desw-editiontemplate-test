@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Document</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
   <!-- CETEIcean turns TEI elements into custom HTML elements (tei-p, tei-persname …) -->
-  <script src="assets/lib/ceteicean/CETEI.js"></script>
+  <script src="assets/lib/ceteicean/CETEI.js?v=3"></script>
 </head>
 <body>
   <header id="site-header"></header>
@@ -14,7 +14,7 @@
   <footer id="site-footer"></footer>
 
   <script type="module">
-    import { renderChrome, loadGraph, esc, $, param, showError, explainLoadError, kindPattern, passageKey } from "./assets/js/edition.js";
+    import { renderChrome, loadGraph, esc, $, param, showError, explainLoadError, kindPattern, passageKey } from "./assets/js/edition.js?v=3";
 
     const TEI = "http://www.tei-c.org/ns/1.0";
     const config = await renderChrome("");

@@ -16,7 +16,7 @@
 #    e.g. https://your-username.github.io/your-edition/id/
 #    and change "baseIRI" in edition.json to the same value.
 # ---------------------------------------------------------------------
-@prefix ed:      <https://Beatrice-nava.github.io/desw-editiontemplate/id/> .
+@prefix ed:      <https://example.org/frankenstein-edition/id/> .
 
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
@@ -28,6 +28,7 @@
 @prefix wd:      <http://www.wikidata.org/entity/> .
 @prefix gnd:     <https://d-nb.info/gnd/> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix aat:     <http://vocab.getty.edu/aat/> .
 
 
 # ---------------------------------------------------------------------
@@ -246,8 +247,13 @@ ed:interp-fantasmagoriana a ed:Interpretation ;
 
 
 # ---------------------------------------------------------------------
-# 7. A SKOS scheme of themes (lecture 7), used to index the documents
-#    with dcterms:subject (see section 3).
+# 7. A SKOS scheme of themes (lecture 7)
+#    It indexes whole documents (dcterms:subject, section 3) and single
+#    passages: in the TEI, ana="entities.xml#theme-weather" on a paragraph.
+#    The site turns each @ana into triples when it loads, e.g.
+#      <…/introduction-1831#p6> dcterms:subject ed:theme-weather .
+#    so passages can be queried like everything else.
+#    The ids are the same as the <category> ids in entities.xml.
 # ---------------------------------------------------------------------
 
 ed:themes a skos:ConceptScheme ;
@@ -275,7 +281,12 @@ ed:theme-ghost-stories a skos:Concept ;
     skos:inScheme ed:themes ;
     skos:broader ed:theme-reading ;
     skos:prefLabel "ghost stories"@en , "Gespenstergeschichten"@de ;
-    skos:altLabel "tales of spectres"@en .
+    skos:altLabel "tales of spectres"@en ;
+    skos:definition "Reading, telling or writing stories of ghosts and the supernatural."@en ;
+    # Mappings to other vocabularies. closeMatch, not exactMatch: Wikidata
+    # and the Getty AAT describe a literary genre; our concept is a theme of
+    # the documents. Choose the weakest link that is true (lecture 7).
+    skos:closeMatch wd:Q1519335 , aat:300254823 .
 
 ed:theme-setting a skos:Concept ;
     skos:topConceptOf ed:themes ;

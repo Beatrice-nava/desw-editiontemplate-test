@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Queries</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
 </head>
 <body>
   <header id="site-header"></header>
@@ -14,7 +14,7 @@
   <!-- The questions and queries come from data/queries.rq. They run here, in
        the reader's browser, on data/edition.ttl: no server is needed. -->
   <script type="module">
-    import { renderChrome, loadGraph, loadQueries, resultHTML, esc, $, showError, explainLoadError } from "./assets/js/edition.js";
+    import { renderChrome, loadGraph, loadQueries, resultHTML, esc, $, showError, explainLoadError } from "./assets/js/edition.js?v=3";
 
     await renderChrome("query.html");
     try {

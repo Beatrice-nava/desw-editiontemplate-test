@@ -46,6 +46,9 @@
         <p>Excerpt: omitted paragraphs are marked with <gi>gap</gi>. Persons, places and works
           are linked with <att>ref</att> to <ref target="entities.xml">entities.xml</ref>, where each
           entry has a Wikidata identifier. Direct speech is marked with <gi>said</gi>.</p>
+        <p>Themes: <att>ana</att> on a paragraph points to a category of the taxonomy in
+          <ref target="entities.xml">entities.xml</ref>, e.g. <code>ana="entities.xml#theme-weather"</code>.
+          The same ids are the concepts of the SKOS scheme in edition.ttl.</p>
       </editorialDecl>
     </encodingDesc>
   </teiHeader>
@@ -64,7 +67,7 @@
 
         <gap reason="omitted" extent="4 paragraphs"/>
 
-        <p n="5">In the summer of <date when="1816">1816</date>, we visited
+        <p n="5" ana="entities.xml#theme-travel">In the summer of <date when="1816">1816</date>, we visited
           <placeName ref="entities.xml#switzerland">Switzerland</placeName>, and became the
           neighbours of <persName ref="entities.xml#Byron">Lord Byron</persName>. At first we
           spent our pleasant hours on <rs type="place" ref="entities.xml#lakeGeneva">the lake</rs>,
@@ -78,7 +81,7 @@
         <!-- "Some volumes of ghost stories": the text gives no title. Identifying them as
              Fantasmagoriana is an editorial interpretation, so cert="high" records our
              confidence, and the graph records the same claim with its reasoning. -->
-        <p n="6">But it proved a wet, ungenial summer, and incessant rain often confined us for
+        <p n="6" ana="entities.xml#theme-weather entities.xml#theme-ghost-stories">But it proved a wet, ungenial summer, and incessant rain often confined us for
           days to the house. <rs type="work" ref="entities.xml#fantasmagoriana" cert="high">Some
           volumes of ghost stories, translated from the German into French</rs>, fell into our
           hands. There was the <title level="a">History of the Inconstant Lover</title>, who, when
@@ -95,7 +98,7 @@
           flowers snapt upon the stalk. I have not seen these stories since then; but their
           incidents are as fresh in my mind as if I had read them yesterday.</p>
 
-        <p n="7"><said who="entities.xml#Byron">“We will each write a ghost story,”</said> said
+        <p n="7" ana="entities.xml#theme-contest"><said who="entities.xml#Byron">“We will each write a ghost story,”</said> said
           <persName ref="entities.xml#Byron">Lord Byron</persName>; and his proposition was acceded
           to. There were four of us. <rs type="person" ref="entities.xml#Byron">The noble
           author</rs> began a tale, a fragment of which he printed at the end of his poem of
@@ -113,7 +116,7 @@
           illustrious poets also, annoyed by the platitude of prose, speedily relinquished their
           uncongenial task.</p>
 
-        <p n="8">I busied myself to think of a story—a story to rival those which had excited us
+        <p n="8" ana="entities.xml#theme-authorship">I busied myself to think of a story—a story to rival those which had excited us
           to this task. One which would speak to the mysterious fears of our nature, and awaken
           thrilling horror—one to make the reader dread to look round, to curdle the blood, and
           quicken the beatings of the heart. If I did not accomplish these things, my ghost story
@@ -125,8 +128,10 @@
         <gap reason="omitted" extent="5 paragraphs"/>
 
         <!-- This paragraph is the source of an interpretation in the graph:
-             that the 1818 Preface was written by Percy Bysshe Shelley. -->
-        <p n="14" xml:id="intro-p14">At first I thought but of a few pages—of a short tale; but
+             that the 1818 Preface was written by Percy Bysshe Shelley.
+             @ana indexes the paragraph with a theme; several themes are
+             separated by a space, as in paragraph 6 above. -->
+        <p n="14" xml:id="intro-p14" ana="entities.xml#theme-authorship">At first I thought but of a few pages—of a short tale; but
           <persName ref="entities.xml#PShelley">Shelley</persName> urged me to develop the idea at
           greater length. I certainly did not owe the suggestion of one incident, nor scarcely of one
           train of feeling, to <rs type="person" ref="entities.xml#PShelley">my husband</rs>, and yet

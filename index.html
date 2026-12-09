@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Home</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
 </head>
 <body>
   <header id="site-header"></header>
@@ -14,7 +14,7 @@
   <!-- The home page is built from edition.json and data/edition.ttl:
        to change it, edit those files, not this one. -->
   <script type="module">
-    import { renderChrome, loadGraph, esc, $, showError, explainLoadError, kindPattern } from "./assets/js/edition.js";
+    import { renderChrome, loadGraph, esc, $, showError, explainLoadError, kindPattern } from "./assets/js/edition.js?v=3";
 
     const config = await renderChrome("index.html");
     try {

@@ -21,6 +21,29 @@
       </publicationStmt>
       <sourceDesc><p>Compiled by the editor; identifiers from Wikidata and the GND.</p></sourceDesc>
     </fileDesc>
+    <!-- The themes used in @ana. TEI's own form of a controlled vocabulary.
+         The SAME ids are the skos:Concepts in data/edition.ttl, where the
+         hierarchy, the German labels and the links to other vocabularies live. -->
+    <encodingDesc>
+      <classDecl>
+        <taxonomy xml:id="themes">
+          <category xml:id="theme-composition">
+            <catDesc>composition of the work</catDesc>
+            <category xml:id="theme-contest"><catDesc>ghost-story contest</catDesc></category>
+            <category xml:id="theme-authorship"><catDesc>authorship</catDesc></category>
+          </category>
+          <category xml:id="theme-reading">
+            <catDesc>reading</catDesc>
+            <category xml:id="theme-ghost-stories"><catDesc>ghost stories</catDesc></category>
+          </category>
+          <category xml:id="theme-setting">
+            <catDesc>setting</catDesc>
+            <category xml:id="theme-weather"><catDesc>weather</catDesc></category>
+            <category xml:id="theme-travel"><catDesc>travel</catDesc></category>
+          </category>
+        </taxonomy>
+      </classDecl>
+    </encodingDesc>
   </teiHeader>
   <text>
     <body>
