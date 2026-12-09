@@ -16,7 +16,7 @@
 #    e.g. https://your-username.github.io/your-edition/id/
 #    and change "baseIRI" in edition.json to the same value.
 # ---------------------------------------------------------------------
-@prefix ed:      <https://Beatrice-nava.github.io/[repository-name]/id/> .
+@prefix ed:      <https://Beatrice-nava.github.io/desw-editiontemplate/id/> .
 
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
