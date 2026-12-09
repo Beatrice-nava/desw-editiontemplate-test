@@ -1,12 +1,12 @@
 {
   "title": "Two Accounts of a Ghost-Story Contest",
   "subtitle": "The origins of Frankenstein in the Preface of 1818 and the Introduction of 1831: a sample semantic edition",
-  "editor": "[Your name]",
+  "editor": "Beatrice Nava",
   "institution": "Digital Editions and Semantic Web, University of Vienna, winter term 2026",
   "year": "2026",
   "licence": "CC BY 4.0",
   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
-  "baseIRI": "https://example.org/frankenstein-edition/id/",
+  "baseIRI": "https://Betatrice-nava.github.io/[repository-name]/id/",
   "language": "en",
   "intro": "In the summer of 1816 Lord Byron, Percy Bysshe Shelley, Mary Godwin (later Shelley) and John William Polidori agreed to write a ghost story each. Two texts tell how this happened, fourteen years apart, and they do not tell it the same way. This sample edition encodes both in TEI and records the people, places, works and interpretations they involve as linked data.",
   "documents": [
