@@ -14,7 +14,7 @@
   <footer id="site-footer"></footer>
 
   <script type="module">
-    import { renderChrome, loadGraph, esc, $, param, showError, explainLoadError, kindPattern } from "./assets/js/edition.js";
+    import { renderChrome, loadGraph, esc, $, param, showError, explainLoadError, kindPattern, passageKey } from "./assets/js/edition.js";
 
     const TEI = "http://www.tei-c.org/ns/1.0";
     const config = await renderChrome("");
@@ -57,7 +57,13 @@
         const iri = g.iriOf(id);
         const group = (kind) => g.select(`SELECT DISTINCT ?x WHERE { <${iri}> schema:mentions ?x . ${kindPattern(kind)} }`)
           .map((r) => `<li>${g.termHTML(r.x)}</li>`).join("");
-        const themes = g.select(`SELECT ?t WHERE { <${iri}> dcterms:subject ?t }`).map((r) => `<li>${g.termHTML(r.t)}</li>`).join("");
+        const passageCounts = new Map(g.select(`SELECT ?t (COUNT(DISTINCT ?p) AS ?n) WHERE { ?p dcterms:isPartOf <${iri}> ; dcterms:subject ?t } GROUP BY ?t`)
+          .map((r) => [r.t.value, Number(r.n.value)]));
+        const themeIris = new Set([...g.select(`SELECT ?t WHERE { <${iri}> dcterms:subject ?t }`).map((r) => r.t.value), ...passageCounts.keys()]);
+        const themes = [...themeIris].sort((a, b) => g.label(a).localeCompare(g.label(b))).map((t) => {
+          const n = passageCounts.get(t) || 0;
+          return `<li>${g.termHTML({ termType: "NamedNode", value: t })}${n ? ` · <a href="document.html?id=${encodeURIComponent(id)}&theme=${encodeURIComponent(g.idOf(t))}">${n} passage${n > 1 ? "s" : ""}</a>` : ""}</li>`;
+        }).join("");
         const interps = g.select(`SELECT DISTINCT ?i WHERE { ?i a <${g.base}Interpretation> . { ?i rdf:subject <${iri}> } UNION { ?i rdf:object <${iri}> } UNION { ?i dcterms:source <${iri}> } }`)
           .map((r) => `<li>${g.termHTML(r.i)}</li>`).join("");
         const block = (h, items) => items ? `<h3>${h}</h3><ul>${items}</ul>` : "";
@@ -77,7 +83,8 @@
             <p class="legend muted"><span><i class="swatch" style="color:var(--person)"></i>person</span>
               <span><i class="swatch" style="color:var(--place)"></i>place</span>
               <span><i class="swatch" style="color:var(--work)"></i>work</span>
-              <span><span class="cert">?</span> editorial identification</span></p>
+              <span><span class="cert">?</span> editorial identification</span>
+              <span><span class="theme-chips static"><a>theme</a></span> passage indexed with a theme</span></p>
             <div id="tei"></div>
             <nav class="doc-nav" aria-label="Documents">
               <span>${prev ? `<a href="document.html?id=${encodeURIComponent(prev.id)}">← ${esc(g ? g.docTitle(prev.id) : prev.id)}</a>` : ""}</span>
@@ -126,6 +133,35 @@
           }
         }
         for (const gap of $("#tei").querySelectorAll("tei-gap")) gap.title = `Omitted: ${gap.getAttribute("extent") || "text"}`;
+
+        // Passages indexed with @ana: an anchor, and links to their themes.
+        const wanted = new Set();
+        const themeParam = param("theme");
+        if (g && themeParam) {
+          // the theme and every narrower theme (skos:broader*)
+          g.select(`SELECT ?c WHERE { ?c skos:broader* <${g.iriOf(themeParam)}> }`).forEach((r) => wanted.add(g.idOf(r.c.value)));
+          wanted.add(themeParam);
+        }
+        let count = 0, firstHit = null;
+        for (const el of $("#tei").querySelectorAll("[ana]")) {
+          count++;
+          const key = passageKey(el, count);
+          el.id = key;
+          const ids = el.getAttribute("ana").split(/\s+/).filter(Boolean).map((t) => t.split("#").pop());
+          const chips = document.createElement("span");
+          chips.className = "theme-chips";
+          chips.innerHTML = ids.map((t) => `<a href="entity.html?id=${encodeURIComponent(t)}">${esc(g ? g.label(g.iriOf(t)) : t)}</a>`).join("");
+          el.insertBefore(chips, el.firstChild);
+          if (ids.some((t) => wanted.has(t))) { el.classList.add("hl"); firstHit ??= el; }
+        }
+        if (themeParam && g) {
+          const note = document.createElement("p");
+          note.className = "notice";
+          note.innerHTML = `Highlighted: passages about <b>${esc(g.label(g.iriOf(themeParam)))}</b>. <a href="document.html?id=${encodeURIComponent(id)}">Clear</a>`;
+          $("#tei").prepend(note);
+        }
+        const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : firstHit;
+        if (target) { target.classList.add("hl"); setTimeout(() => target.scrollIntoView({ block: "center" }), 50); }
       });
     } catch (e) {
       showError("#main", "The document could not be shown", explainLoadError(e));

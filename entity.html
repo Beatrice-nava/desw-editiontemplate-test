@@ -26,7 +26,8 @@
       document.title = label + " · " + (g.config.title || "");
 
       const out = g.select(`SELECT ?p ?o WHERE { <${iri}> ?p ?o }`);
-      const incoming = g.select(`SELECT ?s ?p WHERE { ?s ?p <${iri}> FILTER (?p NOT IN (rdf:subject, rdf:object)) }`);
+      const incoming = g.select(`SELECT ?s ?p WHERE { ?s ?p <${iri}> FILTER (?p NOT IN (rdf:subject, rdf:object)) }`)
+        .filter((r) => !g.isPassage(r.s.value));   // passages get their own section below
       if (!out.length && !incoming.length) {
         throw new Error(`Nothing in the graph is about ${iri}.\n\nCheck that the id “${id}” is spelled the same in your TEI @ref, in entities.xml and in edition.ttl, and that "baseIRI" in edition.json matches the ed: prefix in edition.ttl.`);
       }
@@ -83,6 +84,15 @@
           ${r.certainty ? ` · certainty: ${esc(r.certainty.value)}` : ""}
           ${r.by ? ` · by ${g.termHTML(r.by)}` : ""}</div>`).join("");
 
+      // passages indexed with this theme or a narrower one (from @ana in the TEI)
+      const passages = g.select(`SELECT DISTINCT ?p ?doc ?text ?theme WHERE {
+          ?c skos:broader* <${iri}> . ?p dcterms:subject ?c ; dcterms:isPartOf ?doc ; schema:description ?text .
+          BIND (?c AS ?theme) } ORDER BY ?doc ?p`);
+      const passagesHTML = passages.length ? `<h2>Passages <span class="muted">(${passages.length})</span></h2>
+        <ul class="passages">${passages.map((r) => `<li><a href="${g.pageFor(r.p.value)}">${esc(g.label(r.p.value))}</a>
+          ${r.theme.value !== iri ? `<span class="hint">via ${esc(g.label(r.theme.value))}</span>` : ""}
+          <span class="excerpt">${esc(r.text.value)}</span></li>`).join("")}</ul>` : "";
+
       $("#main").innerHTML = `
         <p class="eyebrow">${g.docIds.has(id) ? "Document" : "Entity"}</p>
         <h1>${esc(label)}</h1>
@@ -91,6 +101,7 @@
         ${links ? `<div class="links">${links}</div>` : ""}
         <p>${g.docIds.has(id) ? `<a href="document.html?id=${encodeURIComponent(id)}">Read the document →</a> · ` : ""}<a href="graph.html?id=${encodeURIComponent(id)}">See it in the graph →</a></p>
         ${statements ? `<h2>Statements</h2><div class="table-scroll"><table><tbody>${statements}</tbody></table></div>` : ""}
+        ${passagesHTML}
         ${interpHTML ? `<h2>Interpretations</h2>${interpHTML}` : ""}
         ${incomingHTML ? `<h2>Linked from</h2>${incomingHTML}` : ""}
         <h2>Identifier</h2>

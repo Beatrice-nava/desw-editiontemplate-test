@@ -17,6 +17,7 @@
     <div class="graph-controls">
       <label><input type="checkbox" id="show-themes" checked> themes</label>
       <label><input type="checkbox" id="show-interps" checked> interpretations</label>
+      <label><input type="checkbox" id="show-passages"> indexed passages</label>
       <label><input type="checkbox" id="show-external"> links to Wikidata and the GND</label>
       <label><input type="checkbox" id="show-vocab"> our own vocabulary</label>
       <label><input type="checkbox" id="show-labels"> arrow labels</label>
@@ -41,6 +42,7 @@
       event: ["#9A3B3B", "hexagon", "event"],
       theme: ["#8A6D1F", "round-tag", "theme"],
       interpretation: ["#5A6070", "diamond", "interpretation"],
+      passage: ["#D9A441", "round-rectangle", "passage"],
       agent: ["#3D4350", "round-triangle", "editor"],
       vocab: ["#9AA3B2", "round-rectangle", "our vocabulary"],
       external: ["#C9C2B6", "ellipse", "Wikidata / GND"],
@@ -77,8 +79,9 @@
           interpretation: $("#show-interps").checked,
           external: $("#show-external").checked,
           vocab: $("#show-vocab").checked,
+          passage: $("#show-passages").checked,
         };
-        const kindOf = (iri) => g.isInternal(iri) ? (kind.get(iri) || "other") : "external";
+        const kindOf = (iri) => g.isPassage(iri) ? "passage" : g.isInternal(iri) ? (kind.get(iri) || "other") : "external";
         const visible = (iri) => {
           const k = kindOf(iri);
           if (k === "external") return show.external && !(iri.startsWith(NS.schema) || iri.startsWith(NS.foaf) || iri.startsWith(NS.rdfs) || iri.startsWith(NS.skos) || iri.startsWith(NS.dcterms));
@@ -92,7 +95,7 @@
         const elements = [
           ...[...nodes].map((iri) => {
             const k = kindOf(iri);
-            return { data: { id: iri, label: labelOf(iri), colour: COLOURS[k][0], shape: COLOURS[k][1], size: k === "document" ? 46 : k === "external" ? 18 : 30 }, classes: iri === focus ? "focus" : "" };
+            return { data: { id: iri, label: labelOf(iri), colour: COLOURS[k][0], shape: COLOURS[k][1], size: k === "document" ? 46 : k === "external" || k === "passage" ? 18 : 30 }, classes: iri === focus ? "focus" : "" };
           }),
           ...edges.map((t, n) => ({ data: { id: "e" + n, source: t.s.value, target: t.o.value, label: g.labels.get(t.p.value) || g.compact(t.p.value),
             dashed: t.p.value === NS.rdf + "subject" || t.p.value === NS.rdf + "object" ? "dashed" : "solid" } })),

@@ -61,6 +61,7 @@
 
     // ---- C. documents ----
     const refsByDoc = [];
+    let anaCount = 0;
     if (config) {
       const docs = config.documents || [];
       if (docs.length < 3 || docs.length > 5) add("warn", `The edition has ${docs.length} document(s); the project asks for 3–5.`);
@@ -83,6 +84,13 @@
             }
           }
           refsByDoc.push({ d, refs });
+          const anas = [...xml.getElementsByTagNameNS(TEI, "*")].filter((el) => el.hasAttribute("ana"))
+            .flatMap((el) => el.getAttribute("ana").split(/\s+/).filter(Boolean).map((t) => t.split("#").pop()));
+          anaCount += anas.length;
+          if (g) {
+            const notConcepts = [...new Set(anas)].filter((id) => !g.query(`ASK { <${g.iriOf(id)}> a skos:Concept }`));
+            if (notConcepts.length) add("fail", `${d.file}: ${notConcepts.length} @ana value(s) are not concepts of your SKOS scheme.`, list(notConcepts));
+          }
           if (g) {
             if (!g.labels.has(g.iriOf(d.id))) add("fail", `Document “${d.id}” has no title in the graph.`, [`Add ed:${d.id} dcterms:title "…" to edition.ttl, with exactly this id.`]);
             const missing = [...new Set(refs.map((r) => r.id))].filter((id) => !g.query(`ASK { <${g.iriOf(id)}> ?p ?o }`));
@@ -117,8 +125,12 @@
       else if (problems.length) add("warn", `Some of your own terms are not fully declared in RDFS.`, list(problems));
       else add("ok", `Your ${own.length} own terms are declared with labels, comments, domain and range.`);
 
+      if (!anaCount) add("warn", "No passage is indexed with @ana: your SKOS scheme indexes whole documents only.", ['Add ana="entities.xml#THEME-ID" to the paragraphs (or <seg>s) a theme applies to.']);
+      else add("ok", `${anaCount} theme assignment(s) on passages (@ana).`);
+      const mapped = g.query(`ASK { ?c a skos:Concept ; skos:exactMatch|skos:closeMatch|skos:broadMatch|skos:narrowMatch|skos:relatedMatch ?x }`);
+      if (!mapped) add("warn", "No concept of your SKOS scheme is mapped to an external vocabulary (skos:closeMatch, exactMatch …).");
       const concepts = Number(g.select(`SELECT (COUNT(DISTINCT ?c) AS ?n) WHERE { ?c a skos:Concept }`)[0].n.value);
-      const indexed = g.query(`ASK { ?d dcterms:subject ?c . ?c a skos:Concept }`);
+      const indexed = anaCount > 0 || g.query(`ASK { ?d dcterms:subject ?c . ?c a skos:Concept }`);
       if (concepts < 6) add("warn", `The SKOS scheme has ${concepts} concept(s); the project asks for at least 6.`);
       else if (!indexed) add("warn", `The SKOS scheme has ${concepts} concepts, but no document uses them (dcterms:subject).`);
       else add("ok", `The SKOS scheme has ${concepts} concepts and indexes the documents.`);

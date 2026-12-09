@@ -33,11 +33,12 @@
 
         <h2>The knowledge graph (RDF)</h2>
         <ul>
-          <li><a href="${esc(config.graph)}" download>${esc(config.graph.split("/").pop())}</a> · Turtle, as written by the editor (${g.size} triples)</li>
+          <li><a href="${esc(config.graph)}" download>${esc(config.graph.split("/").pop())}</a> · Turtle, as written by the editor</li>
           <li><button class="secondary" data-format="application/n-triples" data-ext="nt">N-Triples</button>
               <button class="secondary" data-format="application/rdf+xml" data-ext="rdf">RDF/XML</button>
               <button class="secondary" data-format="application/ld+json" data-ext="jsonld">JSON-LD</button>
-              <span class="muted">the same graph in other formats, converted in your browser</span></li>
+              <span class="muted">the whole graph (${g.size} triples) in other formats, converted in your browser.
+                ${g.generated ? `It includes ${g.generated} triples generated from the <code>@ana</code> attributes in the TEI, which index passages by theme.` : ""}</span></li>
           <li><a href="${esc(config.queries)}" download>${esc(config.queries.split("/").pop())}</a> · the SPARQL queries</li>
         </ul>
 

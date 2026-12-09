@@ -60,16 +60,18 @@ One file per document in `data/tei/`. Follow the sample:
 - a complete `teiHeader`: source, your name as editor, licence;
 - a `<facsimile><graphic url="…"/></facsimile>` with a link to the facsimile. A link ending in `.jpg`, `.png` or `.webp` is shown as an image; anything else as a link. For your own images, put them in `img/` and write `url="img/page1.jpg"`;
 - people, places and works marked up with `ref="entities.xml#ID"`;
-- omitted passages marked with `<gap/>`, editorial notes with `<note>`.
+- omitted passages marked with `<gap/>`, editorial notes with `<note>`;
+- themes on the paragraphs they apply to, with `ana="entities.xml#theme-ID"` (several themes separated by a space). The site highlights them, lists them on each theme's page, and turns them into triples you can query.
 
 ### Step 3 · `entities.xml`
-Every `ID` you use in a `@ref` needs an entry here (`<person xml:id="ID">`, `<place>`, `<bibl>`), with an `<idno type="wikidata">` wherever one exists.
+Every `ID` you use in a `@ref` needs an entry here (`<person xml:id="ID">`, `<place>`, `<bibl>`), with an `<idno type="wikidata">` wherever one exists. Every theme you use in `@ana` needs a `<category xml:id="ID">` in the `<taxonomy>` of the header.
 
 ### Step 4 · `edition.ttl`
 1. Change the `ed:` prefix to the same address as `baseIRI`.
 2. Describe every document, person, place and work, **using exactly the same IDs** as in your TEI (`ed:ID`).
 3. Link people and places to Wikidata or the GND with `schema:sameAs`.
-4. Declare your own terms in RDFS, build your SKOS scheme, and record at least one interpretation with its source.
+4. Declare your own terms in RDFS, and record at least one interpretation with its source.
+   Build a SKOS scheme for one dimension your edition really needs (6+ concepts), with the **same ids** as the categories in `entities.xml`, and map at least one concept to an external vocabulary (`skos:closeMatch` or `exactMatch` to Wikidata, the GND, the Getty AAT…). If your corpus has no need for thematic indexing, argue that in the report instead.
 5. Put your name in `ed:editor` (section 6 of the sample) and keep `prov:wasAttributedTo ed:editor` on your interpretations: it records who made each claim.
 
 Look at your graph on the site's **Graph** page: every node is a resource, every arrow a triple. Click a node to open its page, or open `graph.html?id=ID` to see one entity and its neighbours.
@@ -108,7 +110,7 @@ Then open <http://localhost:8000>.
 - [ ] 3–5 documents, each with a facsimile link
 - [ ] Every person and place linked to Wikidata or the GND (or the report says why not)
 - [ ] Your own terms declared in RDFS (labels in English and German, comment, domain, range)
-- [ ] A SKOS scheme of 6+ concepts that indexes your documents
+- [ ] A SKOS scheme of 6+ concepts that indexes your passages (`@ana`), with at least one concept mapped to an external vocabulary
 - [ ] At least one interpretation, with its evidence and source
 - [ ] At least three queries that answer real questions about your corpus
 - [ ] `about.html` and `edition.json` filled in; licence chosen

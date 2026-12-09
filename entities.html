@@ -47,7 +47,7 @@
           <ul class="entity-list">${rows.map((r) => `<li>${g.termHTML(r.x)}</li>`).join("")}</ul>`;
       }
       const rest = g.select(`SELECT DISTINCT ?x WHERE { ?x ?p ?o . FILTER(STRSTARTS(STR(?x), "${base}")) }`)
-        .filter((r) => !shown.has(r.x.value));
+        .filter((r) => !shown.has(r.x.value) && !g.isPassage(r.x.value));
       if (rest.length) {
         html += `<h2>Other <span class="muted">(${rest.length})</span></h2>
           <ul class="entity-list">${rest.map((r) => `<li>${g.termHTML(r.x)}</li>`).join("")}</ul>`;
