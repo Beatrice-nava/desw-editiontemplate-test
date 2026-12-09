@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="http://www.tei-c.org/release/xml/tei/custom/schema/relaxng/tei_all.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<!--
+  SAMPLE · the edition's lists of persons, places and works.
+
+  Every @ref in the documents points here: ref="entities.xml#Byron".
+  Each xml:id is ALSO the last part of the entity's IRI in data/edition.ttl
+  (ed:Byron), so the website can link a name in the text to its entity page.
+  Keep the ids identical in both files.
+-->
+<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:lang="en">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>Persons, places and works in the edition</title>
+        <editor>[Your name]</editor>
+      </titleStmt>
+      <publicationStmt>
+        <publisher>Digital Editions and Semantic Web, University of Vienna</publisher>
+        <availability><licence target="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</licence></availability>
+      </publicationStmt>
+      <sourceDesc><p>Compiled by the editor; identifiers from Wikidata and the GND.</p></sourceDesc>
+    </fileDesc>
+  </teiHeader>
+  <text>
+    <body>
+      <listPerson>
+        <person xml:id="MShelley">
+          <persName>Mary Wollstonecraft Shelley</persName>
+          <birth when="1797-08-30"/>
+          <death when="1851-02-01"/>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q47152</idno>
+        </person>
+        <person xml:id="PShelley">
+          <persName>Percy Bysshe Shelley</persName>
+          <birth when="1792-08-04"/>
+          <death when="1822-07-08"/>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q93343</idno>
+        </person>
+        <person xml:id="Byron">
+          <persName>George Gordon Byron, Lord Byron</persName>
+          <birth when="1788-01-22"/>
+          <death when="1824-04-19"/>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q5679</idno>
+        </person>
+        <person xml:id="Polidori">
+          <persName>John William Polidori</persName>
+          <birth when="1795-09-07"/>
+          <death when="1821-08-24"/>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q364264</idno>
+          <idno type="GND">https://d-nb.info/gnd/118920774</idno>
+        </person>
+        <person xml:id="EDarwin">
+          <persName>Erasmus Darwin</persName>
+          <birth when="1731-12-12"/>
+          <death when="1802-04-18"/>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q234050</idno>
+        </person>
+      </listPerson>
+
+      <listPlace>
+        <place xml:id="switzerland">
+          <placeName>Switzerland</placeName>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q39</idno>
+        </place>
+        <place xml:id="geneva">
+          <placeName>Geneva</placeName>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q71</idno>
+        </place>
+        <place xml:id="lakeGeneva">
+          <placeName>Lake Geneva</placeName>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q6403</idno>
+        </place>
+        <place xml:id="alps">
+          <placeName>Alps</placeName>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q1286</idno>
+        </place>
+        <place xml:id="marlow">
+          <placeName>Marlow</placeName>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q508998</idno>
+        </place>
+        <place xml:id="london">
+          <placeName>London</placeName>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q84</idno>
+        </place>
+      </listPlace>
+
+      <listBibl>
+        <bibl xml:id="frankenstein">
+          <title>Frankenstein; or, The Modern Prometheus</title>
+          <author ref="#MShelley">Mary Shelley</author>
+          <date when="1818">1818</date>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q150827</idno>
+        </bibl>
+        <bibl xml:id="childeHarold">
+          <title>Childe Harold’s Pilgrimage</title>
+          <author ref="#Byron">Lord Byron</author>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q1072741</idno>
+        </bibl>
+        <bibl xml:id="mazeppa">
+          <title>Mazeppa</title>
+          <author ref="#Byron">Lord Byron</author>
+          <date when="1819">1819</date>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q2028190</idno>
+        </bibl>
+        <bibl xml:id="fantasmagoriana">
+          <title>Fantasmagoriana</title>
+          <date when="1812">1812</date>
+          <idno type="wikidata">http://www.wikidata.org/entity/Q16004434</idno>
+        </bibl>
+        <bibl xml:id="preface-1818">
+          <title>Preface to Frankenstein (1818)</title>
+          <note>A document of this edition: see preface-1818.xml.</note>
+        </bibl>
+      </listBibl>
+    </body>
+  </text>
+</TEI>

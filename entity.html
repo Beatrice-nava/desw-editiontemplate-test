@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entity</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap" id="main"><p class="loading">Loading…</p></main>
+  <footer id="site-footer"></footer>
+
+  <!-- One page for every IRI in your namespace: entity.html?id=Byron shows ed:Byron.
+       Everything on it comes from data/edition.ttl. -->
+  <script type="module">
+    import { renderChrome, loadGraph, esc, $, param, showError, explainLoadError, NS, externalName } from "./assets/js/edition.js";
+
+    await renderChrome("entities.html");
+    try {
+      const g = await loadGraph();
+      const id = param("id");
+      if (!id) throw new Error("No id given. Open an entity from the Index.");
+      const iri = g.iriOf(id);
+      const label = g.label(iri);
+      document.title = label + " · " + (g.config.title || "");
+
+      const out = g.select(`SELECT ?p ?o WHERE { <${iri}> ?p ?o }`);
+      const incoming = g.select(`SELECT ?s ?p WHERE { ?s ?p <${iri}> FILTER (?p NOT IN (rdf:subject, rdf:object)) }`);
+      if (!out.length && !incoming.length) {
+        throw new Error(`Nothing in the graph is about ${iri}.\n\nCheck that the id “${id}” is spelled the same in your TEI @ref, in entities.xml and in edition.ttl, and that "baseIRI" in edition.json matches the ed: prefix in edition.ttl.`);
+      }
+
+      const RDF_TYPE = NS.rdf + "type";
+      const SAME = new Set([NS.schema + "sameAs", NS.owl + "sameAs", NS.skos + "exactMatch", NS.skos + "closeMatch"]);
+      const DESC = new Set([NS.rdfs + "comment", NS.skos + "definition", NS.skos + "scopeNote", NS.dcterms + "description", NS.schema + "description"]);
+      const types = out.filter((r) => r.p.value === RDF_TYPE).map((r) => `<span class="type">${esc(g.label(r.o.value))}</span>`).join("");
+      const descriptions = out.filter((r) => DESC.has(r.p.value)).map((r) => `<p>${esc(r.o.value)}</p>`).join("");
+      const links = out.filter((r) => SAME.has(r.p.value) && r.o.termType === "NamedNode")
+        .map((r) => `<a class="external" href="${esc(r.o.value)}" target="_blank" rel="noopener">${esc(externalName(r.o.value) || r.o.value)}</a>`).join("");
+
+      // statements, grouped by property (types, descriptions and links are shown above)
+      const groups = new Map();
+      for (const r of out) {
+        if (r.p.value === RDF_TYPE || DESC.has(r.p.value) || SAME.has(r.p.value)) continue;
+        if (!groups.has(r.p.value)) groups.set(r.p.value, []);
+        groups.get(r.p.value).push(r.o);
+      }
+      const propName = (p) => g.labels.has(p) ? `${esc(g.labels.get(p))} <span class="hint">${esc(g.compact(p))}</span>` : esc(g.compact(p));
+      const statements = [...groups].map(([p, objects]) =>
+        `<tr><th scope="row" style="background:none;color:inherit;font-weight:600">${propName(p)}</th><td>${objects.map((o) => g.termHTML(o)).join("<br>")}</td></tr>`).join("");
+
+      // things that point here
+      const inGroups = new Map();
+      for (const r of incoming) {
+        if (!inGroups.has(r.p.value)) inGroups.set(r.p.value, []);
+        inGroups.get(r.p.value).push(r.s);
+      }
+      const inverseName = (p) => ({
+        [NS.schema + "mentions"]: "Mentioned in",
+        [NS.dcterms + "subject"]: "Theme of",
+        [NS.dcterms + "creator"]: "Creator of",
+        [NS.dcterms + "source"]: "Source of",
+        [NS.skos + "broader"]: "Narrower themes",
+        [NS.dcterms + "isPartOf"]: "Has part",
+        [RDF_TYPE]: "Instances",
+        [NS.rdfs + "subClassOf"]: "Subclasses",
+        [NS.rdfs + "domain"]: "Properties with this domain",
+        [NS.rdfs + "range"]: "Properties with this range",
+      }[p] || `${g.label(p)} (of)`);
+      const incomingHTML = [...inGroups].map(([p, subjects]) =>
+        `<h3>${esc(inverseName(p))}</h3><ul>${subjects.map((s) => `<li>${g.termHTML(s)}</li>`).join("")}</ul>`).join("");
+
+      // interpretations that concern this entity
+      const interps = g.select(`SELECT DISTINCT ?i ?claim ?evidence ?certainty ?source WHERE {
+          ?i rdf:subject|rdf:object <${iri}> .
+          OPTIONAL { ?i rdfs:label ?claim } OPTIONAL { ?i <${g.base}evidence> ?evidence }
+          OPTIONAL { ?i <${g.base}certainty> ?certainty } OPTIONAL { ?i dcterms:source ?source } }`);
+      const interpHTML = interps.map((r) => `<div class="interp"><b>${g.termHTML(r.i)}</b>
+          ${r.evidence ? `<br>Evidence: <q>${esc(r.evidence.value)}</q>` : ""}
+          ${r.source ? `<br>Source: ${g.termHTML(r.source)}` : ""}
+          ${r.certainty ? ` · certainty: ${esc(r.certainty.value)}` : ""}</div>`).join("");
+
+      $("#main").innerHTML = `
+        <p class="eyebrow">${g.docIds.has(id) ? "Document" : "Entity"}</p>
+        <h1>${esc(label)}</h1>
+        <div class="types">${types}</div>
+        ${descriptions}
+        ${links ? `<div class="links">${links}</div>` : ""}
+        ${g.docIds.has(id) ? `<p><a href="document.html?id=${encodeURIComponent(id)}">Read the document →</a></p>` : ""}
+        ${statements ? `<h2>Statements</h2><div class="table-scroll"><table><tbody>${statements}</tbody></table></div>` : ""}
+        ${interpHTML ? `<h2>Interpretations</h2>${interpHTML}` : ""}
+        ${incomingHTML ? `<h2>Linked from</h2>${incomingHTML}` : ""}
+        <h2>Identifier</h2>
+        <p class="iri">${esc(iri)}</p>`;
+    } catch (e) {
+      showError("#main", "This entity could not be shown", explainLoadError(e));
+    }
+  </script>
+</body>
+</html>

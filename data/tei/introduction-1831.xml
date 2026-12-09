@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="http://www.tei-c.org/release/xml/tei/custom/schema/relaxng/tei_all.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<!--
+  SAMPLE DOCUMENT · read the comments, then replace this file with your own.
+
+  The file name (introduction-1831.xml) is the document's id: it must match
+  the "id" in edition.json and the IRI of the document in data/edition.ttl
+  (ed:introduction-1831).
+-->
+<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:lang="en">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <!-- The title shown on the site comes from data/edition.ttl; keep the two the same. -->
+        <title>Mary Shelley, Introduction to Frankenstein (1831): excerpt</title>
+        <author ref="entities.xml#MShelley">Mary Wollstonecraft Shelley</author>
+        <editor>[Your name]</editor>
+      </titleStmt>
+      <publicationStmt>
+        <publisher>Digital Editions and Semantic Web, University of Vienna</publisher>
+        <date when="2026">2026</date>
+        <availability>
+          <licence target="https://creativecommons.org/licenses/by/4.0/">
+            Markup and annotations: CC BY 4.0. Text: public domain.
+          </licence>
+        </availability>
+      </publicationStmt>
+      <sourceDesc>
+        <bibl>
+          <author ref="entities.xml#MShelley">Mary W. Shelley</author>,
+          <title level="m">Frankenstein: or, The Modern Prometheus</title>,
+          revised edition with a new introduction by the author
+          (<pubPlace>London</pubPlace>: <publisher>Henry Colburn and Richard Bentley</publisher>,
+          <date when="1831">1831</date>), Introduction, pp. vii–xii.
+        </bibl>
+        <bibl type="transcription">
+          Transcription taken from the Standard Ebooks edition of Frankenstein
+          (<ref target="https://standardebooks.org/ebooks/mary-shelley/frankenstein">standardebooks.org</ref>),
+          which is based on a transcription of the 1831 edition and modernises some spellings.
+          Check against the facsimile before scholarly use.
+        </bibl>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <p>Excerpt: omitted paragraphs are marked with <gi>gap</gi>. Persons, places and works
+          are linked with <att>ref</att> to <ref target="entities.xml">entities.xml</ref>, where each
+          entry has a Wikidata identifier. Direct speech is marked with <gi>said</gi>.</p>
+      </editorialDecl>
+    </encodingDesc>
+  </teiHeader>
+
+  <!-- The facsimile: a link to a page image or a digitised copy. A link ending in
+       .jpg, .png or .webp is shown as an image next to the text; any other link
+       is shown as "View the facsimile". -->
+  <facsimile>
+    <graphic url="https://archive.org/details/frankensteinormo00shel_8"/>
+  </facsimile>
+
+  <text>
+    <body>
+      <div type="introduction">
+        <head>Introduction (excerpt)</head>
+
+        <gap reason="omitted" extent="4 paragraphs"/>
+
+        <p n="5">In the summer of <date when="1816">1816</date>, we visited
+          <placeName ref="entities.xml#switzerland">Switzerland</placeName>, and became the
+          neighbours of <persName ref="entities.xml#Byron">Lord Byron</persName>. At first we
+          spent our pleasant hours on <rs type="place" ref="entities.xml#lakeGeneva">the lake</rs>,
+          or wandering on its shores; and <persName ref="entities.xml#Byron">Lord Byron</persName>,
+          who was writing the third canto of
+          <title level="m" ref="entities.xml#childeHarold">Childe Harold</title>, was the only one
+          among us who put his thoughts upon paper. These, as he brought them successively to us,
+          clothed in all the light and harmony of poetry, seemed to stamp as divine the glories of
+          heaven and earth, whose influences we partook with him.</p>
+
+        <!-- "Some volumes of ghost stories": the text gives no title. Identifying them as
+             Fantasmagoriana is an editorial interpretation, so cert="high" records our
+             confidence, and the graph records the same claim with its reasoning. -->
+        <p n="6">But it proved a wet, ungenial summer, and incessant rain often confined us for
+          days to the house. <rs type="work" ref="entities.xml#fantasmagoriana" cert="high">Some
+          volumes of ghost stories, translated from the German into French</rs>, fell into our
+          hands. There was the <title level="a">History of the Inconstant Lover</title>, who, when
+          he thought to clasp the bride to whom he had pledged his vows, found himself in the arms
+          of the pale ghost of her whom he had deserted. There was the tale of the sinful founder
+          of his race, whose miserable doom it was to bestow the kiss of death on all the younger
+          sons of his fated house, just when they reached the age of promise. His gigantic, shadowy
+          form, clothed like the ghost in <title level="m">Hamlet</title>, in complete armour, but
+          with the beaver up, was seen at midnight, by the moon’s fitful beams, to advance slowly
+          along the gloomy avenue. The shape was lost beneath the shadow of the castle walls; but
+          soon a gate swung back, a step was heard, the door of the chamber opened, and he advanced
+          to the couch of the blooming youths, cradled in healthy sleep. Eternal sorrow sat upon his
+          face as he bent down and kissed the forehead of the boys, who from that hour withered like
+          flowers snapt upon the stalk. I have not seen these stories since then; but their
+          incidents are as fresh in my mind as if I had read them yesterday.</p>
+
+        <p n="7"><said who="entities.xml#Byron">“We will each write a ghost story,”</said> said
+          <persName ref="entities.xml#Byron">Lord Byron</persName>; and his proposition was acceded
+          to. There were four of us. <rs type="person" ref="entities.xml#Byron">The noble
+          author</rs> began a tale, a fragment of which he printed at the end of his poem of
+          <title level="m" ref="entities.xml#mazeppa">Mazeppa</title>.
+          <persName ref="entities.xml#PShelley">Shelley</persName>, more apt to embody ideas and
+          sentiments in the radiance of brilliant imagery, and in the music of the most melodious
+          verse that adorns our language, than to invent the machinery of a story, commenced one
+          founded on the experiences of his early life. Poor
+          <persName ref="entities.xml#Polidori">Polidori</persName> had some terrible idea about a
+          skull-headed lady, who was so punished for peeping through a keyhole—what to see I
+          forget—something very shocking and wrong of course; but when she was reduced to a worse
+          condition than the renowned <persName>Tom of Coventry</persName>, he did not know what to
+          do with her, and was obliged to despatch her to the tomb of the
+          <persName type="family">Capulets</persName>, the only place for which she was fitted. The
+          illustrious poets also, annoyed by the platitude of prose, speedily relinquished their
+          uncongenial task.</p>
+
+        <p n="8">I busied myself to think of a story—a story to rival those which had excited us
+          to this task. One which would speak to the mysterious fears of our nature, and awaken
+          thrilling horror—one to make the reader dread to look round, to curdle the blood, and
+          quicken the beatings of the heart. If I did not accomplish these things, my ghost story
+          would be unworthy of its name. I thought and pondered—vainly. I felt that blank
+          incapability of invention which is the greatest misery of authorship, when dull Nothing
+          replies to our anxious invocations. <said>Have you thought of a story?</said> I was asked
+          each morning, and each morning I was forced to reply with a mortifying negative.</p>
+
+        <gap reason="omitted" extent="5 paragraphs"/>
+
+        <!-- This paragraph is the source of an interpretation in the graph:
+             that the 1818 Preface was written by Percy Bysshe Shelley. -->
+        <p n="14" xml:id="intro-p14">At first I thought but of a few pages—of a short tale; but
+          <persName ref="entities.xml#PShelley">Shelley</persName> urged me to develop the idea at
+          greater length. I certainly did not owe the suggestion of one incident, nor scarcely of one
+          train of feeling, to <rs type="person" ref="entities.xml#PShelley">my husband</rs>, and yet
+          but for his incitement, it would never have taken the form in which it was presented to the
+          world. From this declaration I must except
+          <rs type="work" ref="entities.xml#preface-1818">the preface</rs>. As far as I can
+          recollect, it was entirely written by him.</p>
+
+        <gap reason="omitted" extent="2 paragraphs"/>
+
+        <closer>
+          <signed><persName ref="entities.xml#MShelley">M. W. S.</persName></signed>
+          <dateline><placeName ref="entities.xml#london">London</placeName>,
+            <date when="1831-10-15">October 15, 1831</date>.</dateline>
+        </closer>
+      </div>
+    </body>
+  </text>
+</TEI>

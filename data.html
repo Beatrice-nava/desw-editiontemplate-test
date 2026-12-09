@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap" id="main"><p class="loading">Loading…</p></main>
+  <footer id="site-footer"></footer>
+
+  <!-- Downloads: the files in data/, plus the graph converted in the browser
+       to N-Triples, RDF/XML and JSON-LD. -->
+  <script type="module">
+    import { renderChrome, loadConfig, loadGraph, esc, $, showError, explainLoadError } from "./assets/js/edition.js";
+
+    const config = await renderChrome("data.html");
+    try {
+      const g = await loadGraph();
+      const siteUrl = location.href.replace(/data\.html.*$/, "");
+      const teiFiles = (config.documents || []).map((d) =>
+        `<li><a href="${esc(d.file)}" download>${esc(d.file.split("/").pop())}</a> · ${esc(g.docTitle(d.id))}</li>`).join("");
+      $("#main").innerHTML = `
+        <p class="eyebrow">Data</p>
+        <h1>Download the edition</h1>
+        <p>Everything on this site is built from these files. ${config.licence ? `They are published under ${config.licenceUrl ? `<a href="${esc(config.licenceUrl)}">${esc(config.licence)}</a>` : esc(config.licence)}.` : ""}</p>
+
+        <h2>The texts (TEI)</h2>
+        <ul>${teiFiles}
+          ${config.entitiesFile ? `<li><a href="${esc(config.entitiesFile)}" download>${esc(config.entitiesFile.split("/").pop())}</a> · persons, places and works</li>` : ""}</ul>
+
+        <h2>The knowledge graph (RDF)</h2>
+        <ul>
+          <li><a href="${esc(config.graph)}" download>${esc(config.graph.split("/").pop())}</a> · Turtle, as written by the editor (${g.size} triples)</li>
+          <li><button class="secondary" data-format="application/n-triples" data-ext="nt">N-Triples</button>
+              <button class="secondary" data-format="application/rdf+xml" data-ext="rdf">RDF/XML</button>
+              <button class="secondary" data-format="application/ld+json" data-ext="jsonld">JSON-LD</button>
+              <span class="muted">the same graph in other formats, converted in your browser</span></li>
+          <li><a href="${esc(config.queries)}" download>${esc(config.queries.split("/").pop())}</a> · the SPARQL queries</li>
+        </ul>
+
+        <h2>How to cite</h2>
+        <p class="card">${esc(config.editor || "[Editor]")} (ed.), <i>${esc(config.title || "")}</i>, ${esc(config.year || "")}.
+          ${esc(siteUrl)}${config.doi ? ` · DOI: <a href="https://doi.org/${esc(config.doi)}">${esc(config.doi)}</a>` : ""}</p>`;
+
+      for (const button of document.querySelectorAll("button[data-format]")) {
+        button.addEventListener("click", () => {
+          const data = g.dump(button.dataset.format);
+          const blob = new Blob([data], { type: button.dataset.format });
+          const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `edition.${button.dataset.ext}` });
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+      }
+    } catch (e) {
+      showError("#main", "The data could not be loaded", explainLoadError(e));
+    }
+  </script>
+</body>
+</html>

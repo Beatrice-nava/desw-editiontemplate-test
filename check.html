@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap" id="main">
+    <p class="eyebrow">For the editor</p>
+    <h1>Check this edition</h1>
+    <p>This page tests your files against the project requirements every time you open it.
+      <b>Red</b> must be fixed; <b>orange</b> deserves a look; <b>green</b> is fine.
+      It checks structure, not scholarship: a green page is a start, not a grade.</p>
+    <ul class="check" id="results"><li class="loading">Running the checks…</li></ul>
+  </main>
+  <footer id="site-footer"></footer>
+
+  <script type="module">
+    import { renderChrome, loadConfig, loadGraph, loadQueries, esc, $, NS, explainLoadError, kindPattern } from "./assets/js/edition.js";
+
+    const TEI = "http://www.tei-c.org/ns/1.0";
+    const out = [];
+    const add = (level, title, details = []) => out.push({ level, title, details });
+    const list = (items, max = 15) => items.slice(0, max).concat(items.length > max ? [`… and ${items.length - max} more`] : []);
+
+    await renderChrome("");
+    let config, g;
+
+    // ---- A. edition.json ----
+    try {
+      config = await loadConfig();
+      add("ok", "edition.json is valid.");
+      if (!config.editor || /\[.*\]/.test(config.editor)) add("warn", "Fill in your name as \"editor\" in edition.json.");
+      if (!config.baseIRI) add("fail", "\"baseIRI\" is missing in edition.json.");
+      else if (/example\.org/.test(config.baseIRI)) add("warn", "\"baseIRI\" is still the sample address (example.org).", ["Use your site’s address followed by id/, e.g. https://your-username.github.io/your-edition/id/, and the same value for the ed: prefix in edition.ttl."]);
+    } catch (e) {
+      add("fail", "edition.json could not be read.", [explainLoadError(e)]);
+    }
+
+    // ---- B. the graph ----
+    if (config) {
+      try {
+        g = await loadGraph();
+        add("ok", `The knowledge graph loads: ${g.size} triples.`);
+        if (!Object.values(g.prefixes).includes(config.baseIRI)) {
+          add("fail", "No prefix in edition.ttl matches \"baseIRI\" in edition.json.", [`baseIRI: ${config.baseIRI}`, ...Object.entries(g.prefixes).map(([p, ns]) => `@prefix ${p}: <${ns}>`)]);
+        }
+      } catch (e) {
+        add("fail", "The knowledge graph does not load.", [explainLoadError(e)]);
+      }
+    }
+
+    // ---- C. documents ----
+    const refsByDoc = [];
+    if (config) {
+      const docs = config.documents || [];
+      if (docs.length < 3 || docs.length > 5) add("warn", `The edition has ${docs.length} document(s); the project asks for 3–5.`);
+      else add("ok", `${docs.length} documents are listed.`);
+      for (const d of docs) {
+        try {
+          const r = await fetch(d.file, { cache: "no-cache" });
+          if (!r.ok) { add("fail", `${d.file} cannot be found (HTTP ${r.status}).`, ["Check the \"file\" entry in edition.json and the file name in data/tei/."]); continue; }
+          const xml = new DOMParser().parseFromString(await r.text(), "application/xml");
+          const err = xml.querySelector("parsererror");
+          if (err) { add("fail", `${d.file} is not well-formed XML.`, [err.textContent.trim()]); continue; }
+          if (xml.documentElement.namespaceURI !== TEI) add("fail", `${d.file}: the root element is not in the TEI namespace.`, ['Use <TEI xmlns="http://www.tei-c.org/ns/1.0">.']);
+          const graphic = xml.getElementsByTagNameNS(TEI, "graphic")[0];
+          if (!graphic || !graphic.getAttribute("url")) add("warn", `${d.file}: no facsimile linked (facsimile/graphic/@url).`);
+          const refs = [];
+          for (const el of xml.getElementsByTagNameNS(TEI, "*")) {
+            for (const att of ["ref", "who"]) {
+              if (!el.hasAttribute(att) || el.localName === "licence") continue;
+              for (const v of el.getAttribute(att).split(/\s+/)) if (v.includes("#") || att === "who") refs.push({ id: v.split("#").pop(), el: el.localName, text: el.textContent.trim().slice(0, 40) });
+            }
+          }
+          refsByDoc.push({ d, refs });
+          if (g) {
+            if (!g.labels.has(g.iriOf(d.id))) add("fail", `Document “${d.id}” has no title in the graph.`, [`Add ed:${d.id} dcterms:title "…" to edition.ttl, with exactly this id.`]);
+            const missing = [...new Set(refs.map((r) => r.id))].filter((id) => !g.query(`ASK { <${g.iriOf(id)}> ?p ?o }`));
+            if (missing.length) add("fail", `${d.file}: ${missing.length} reference(s) point to ids that are not in the graph.`, list(missing.map((id) => `${id} (e.g. “${refs.find((r) => r.id === id).text}”)`)));
+            else add("ok", `${d.file}: every @ref has a page (${refs.length} references).`);
+          }
+        } catch (e) {
+          add("fail", `${d.file} could not be checked.`, [explainLoadError(e)]);
+        }
+      }
+    }
+
+    // ---- D. graph quality ----
+    if (g) {
+      const base = g.base;
+      const noLink = g.select(`SELECT DISTINCT ?x WHERE { { ${kindPattern("person")} } UNION { ${kindPattern("place")} }
+          FILTER NOT EXISTS { ?x schema:sameAs|owl:sameAs|skos:exactMatch ?l } }`).map((r) => g.label(r.x.value));
+      if (noLink.length) add("warn", `${noLink.length} people or places have no link to Wikidata or the GND.`, list(noLink));
+      else add("ok", "Every person and place is linked to an authority file.");
+
+      const own = g.select(`SELECT DISTINCT ?t WHERE { { ?s ?t ?o } UNION { ?s a ?t } FILTER(STRSTARTS(STR(?t), "${base}")) }`).map((r) => r.t.value);
+      const problems = [];
+      for (const t of own) {
+        const name = g.compact(t);
+        const has = (p) => g.query(`ASK { <${t}> ${p} ?v }`);
+        if (!has("rdfs:label")) problems.push(`${name}: no rdfs:label`);
+        else if (!g.query(`ASK { <${t}> rdfs:label ?l FILTER(lang(?l) = "de") }`)) problems.push(`${name}: no German label`);
+        if (!has("rdfs:comment")) problems.push(`${name}: no rdfs:comment`);
+        if (g.query(`ASK { ?s <${t}> ?o }`) && !(has("rdfs:domain") && has("rdfs:range"))) problems.push(`${name}: no domain or range`);
+      }
+      if (!own.length) add("warn", "You use no terms of your own. Fine if nothing was missing, but say so in the report.");
+      else if (problems.length) add("warn", `Some of your own terms are not fully declared in RDFS.`, list(problems));
+      else add("ok", `Your ${own.length} own terms are declared with labels, comments, domain and range.`);
+
+      const concepts = Number(g.select(`SELECT (COUNT(DISTINCT ?c) AS ?n) WHERE { ?c a skos:Concept }`)[0].n.value);
+      const indexed = g.query(`ASK { ?d dcterms:subject ?c . ?c a skos:Concept }`);
+      if (concepts < 6) add("warn", `The SKOS scheme has ${concepts} concept(s); the project asks for at least 6.`);
+      else if (!indexed) add("warn", `The SKOS scheme has ${concepts} concepts, but no document uses them (dcterms:subject).`);
+      else add("ok", `The SKOS scheme has ${concepts} concepts and indexes the documents.`);
+
+      const interps = g.select(`SELECT ?i WHERE { ?i a <${base}Interpretation> . ?i dcterms:source ?s }`).length;
+      if (!interps) add("warn", "No interpretation with a source (ed:Interpretation with dcterms:source).");
+      else add("ok", `${interps} interpretation(s) with a source.`);
+    }
+
+    // ---- E. queries ----
+    if (g) {
+      try {
+        const queries = await loadQueries();
+        if (queries.length < 3) add("warn", `${queries.length} quer${queries.length === 1 ? "y" : "ies"} in queries.rq; the project asks for at least 3.`);
+        for (const q of queries) {
+          try {
+            const r = g.query(q.sparql);
+            if (Array.isArray(r) && !r.length) add("warn", `Query “${q.question}” returns no results.`, ["Fine for a quality check that should find nothing; otherwise check the property names against your graph."]);
+            else add("ok", `Query “${q.question}” runs.`);
+          } catch (e) {
+            add("fail", `Query “${q.question}” has an error.`, [String(e)]);
+          }
+        }
+        if (!queries.some((q) => /OPTIONAL|FILTER/i.test(q.sparql))) add("warn", "No query uses OPTIONAL or FILTER.");
+        if (!queries.some((q) => /skos:/i.test(q.sparql))) add("warn", "No query uses your SKOS scheme.");
+      } catch (e) {
+        add("fail", "queries.rq could not be read.", [explainLoadError(e)]);
+      }
+    }
+
+    const order = { fail: 0, warn: 1, ok: 2 };
+    out.sort((a, b) => order[a.level] - order[b.level]);
+    const word = { ok: "OK", warn: "Look", fail: "Fix" };
+    $("#results").innerHTML = out.map((c) => `<li class="${c.level}"><b>${word[c.level]}</b>${esc(c.title)}
+      ${c.details.length ? `<ul>${c.details.map((d) => `<li class="muted" style="border:0;padding:0;background:none">${esc(d)}</li>`).join("")}</ul>` : ""}</li>`).join("");
+  </script>
+</body>
+</html>

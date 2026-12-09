@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap" id="main"><p class="loading">Loading the edition…</p></main>
+  <footer id="site-footer"></footer>
+
+  <!-- The home page is built from edition.json and data/edition.ttl:
+       to change it, edit those files, not this one. -->
+  <script type="module">
+    import { renderChrome, loadGraph, esc, $, showError, explainLoadError, kindPattern } from "./assets/js/edition.js";
+
+    const config = await renderChrome("index.html");
+    try {
+      const g = await loadGraph();
+      const count = (pattern) => g.select(`SELECT (COUNT(DISTINCT ?x) AS ?n) WHERE { ${pattern} }`)[0]?.n?.value ?? 0;
+      const docs = (config.documents || []).map((d) => {
+        const iri = g.iriOf(d.id);
+        const row = g.select(`SELECT ?date ?creator WHERE { OPTIONAL { <${iri}> dcterms:date ?date } OPTIONAL { <${iri}> dcterms:creator ?creator } } LIMIT 1`)[0] || {};
+        return `<li><a href="document.html?id=${encodeURIComponent(d.id)}">${esc(g.docTitle(d.id))}</a>
+          <div class="muted">${row.creator ? esc(g.label(row.creator.value)) : ""}${row.date ? " · " + esc(row.date.value) : ""}</div></li>`;
+      }).join("");
+
+      $("#main").innerHTML = `
+        <p class="eyebrow">A semantic digital edition</p>
+        <h1>${esc(config.title)}</h1>
+        ${config.subtitle ? `<p class="lead"><i>${esc(config.subtitle)}</i></p>` : ""}
+        <p>${esc(config.intro || "")}</p>
+        <p class="muted">Edited by ${esc(config.editor || "")}${config.institution ? " · " + esc(config.institution) : ""}</p>
+
+        <div class="stats">
+          <div class="stat"><b>${(config.documents || []).length}</b>documents</div>
+          <div class="stat"><b>${count(kindPattern("person"))}</b>people</div>
+          <div class="stat"><b>${count(kindPattern("place"))}</b>places</div>
+          <div class="stat"><b>${count("?x a skos:Concept")}</b>themes</div>
+          <div class="stat"><b>${g.size}</b>triples</div>
+        </div>
+
+        <h2>Documents</h2>
+        <ul class="doc-list">${docs || "<li>No documents listed in edition.json yet.</li>"}</ul>
+
+        <h2>Explore</h2>
+        <div class="cards">
+          <div class="card"><h3><a href="entities.html">Index</a></h3><p>People, places, works, themes and the editors’ interpretations.</p></div>
+          <div class="card"><h3><a href="query.html">Queries</a></h3><p>Research questions answered with SPARQL, and a box to write your own.</p></div>
+          <div class="card"><h3><a href="data.html">Data</a></h3><p>Download the TEI files and the knowledge graph, in several formats.</p></div>
+        </div>`;
+    } catch (e) {
+      showError("#main", "The edition could not be loaded", explainLoadError(e));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+# =====================================================================
+#  queries.rq · the research queries of the edition (SAMPLE)
+#
+#  Format, for each query:
+#    # Q: the research question (one line; becomes the heading)
+#    # the lines after it that start with # explain the query
+#    the query itself
+#  A new "# Q:" line starts the next query.
+#
+#  You don't need PREFIX lines: the site adds the prefixes declared in
+#  data/edition.ttl. Every query here runs on the Queries page of the site.
+# =====================================================================
+
+# Q: Who and what does each document mention?
+# A join across two patterns, sorted by document. The | means "or":
+# people have foaf:name, places rdfs:label, works dcterms:title.
+# The FILTER leaves out the German labels, so each thing appears once.
+SELECT ?document ?mentioned
+WHERE {
+  ?doc a ed:EditionDocument ;
+       dcterms:title ?document ;
+       schema:mentions ?thing .
+  ?thing foaf:name|rdfs:label|dcterms:title ?mentioned .
+  FILTER (lang(?mentioned) != "de")
+}
+ORDER BY ?document ?mentioned
+
+# Q: Which people and places still lack an authority link?
+# OPTIONAL keeps every entity; FILTER keeps those without schema:sameAs.
+# A quality check: it should return nothing before you publish.
+SELECT ?entity ?label
+WHERE {
+  { ?entity a foaf:Person ; foaf:name ?label }
+  UNION
+  { ?entity a schema:Place ; rdfs:label ?label FILTER (lang(?label) = "en") }
+  OPTIONAL { ?entity schema:sameAs ?link }
+  FILTER (!BOUND(?link))
+}
+
+# Q: Which documents deal with the composition of Frankenstein, at any level of the theme hierarchy?
+# skos:broader* follows the SKOS scheme from a theme down to all its narrower themes.
+SELECT DISTINCT ?document ?theme
+WHERE {
+  ?concept skos:broader* ed:theme-composition ;
+           skos:prefLabel ?theme .
+  ?doc dcterms:subject ?concept ;
+       dcterms:title ?document .
+  FILTER (lang(?theme) = "en")
+}
+ORDER BY ?document
+
+# Q: Which claims in this edition are interpretations, and what are they based on?
+# Interpretations are statements about statements: rdf:subject, rdf:predicate, rdf:object.
+SELECT ?claim ?certainty ?evidence ?source
+WHERE {
+  ?i a ed:Interpretation ;
+     rdfs:label ?claim ;
+     ed:certainty ?certainty ;
+     ed:evidence ?evidence ;
+     dcterms:source/dcterms:title ?source .
+}
+
+# Q: Who took part in Byron’s proposal, and what came of it?
+# Follows the event node from lecture 6.
+SELECT ?proposer ?participant ?result ?source
+WHERE {
+  ed:ghostStoryProposal ed:madeBy/foaf:name ?proposer ;
+                        ed:addressedTo/foaf:name ?participant ;
+                        ed:ledTo/dcterms:title ?result ;
+                        dcterms:source/dcterms:title ?source .
+}
+
+# Q: How many people, places and works does each document mention?
+# COUNT and GROUP BY.
+SELECT ?document (COUNT(DISTINCT ?person) AS ?people)
+                 (COUNT(DISTINCT ?place) AS ?places)
+                 (COUNT(DISTINCT ?work) AS ?works)
+WHERE {
+  ?doc a ed:EditionDocument ; dcterms:title ?document .
+  OPTIONAL { ?doc schema:mentions ?person . ?person a foaf:Person }
+  OPTIONAL { ?doc schema:mentions ?place . ?place a schema:Place }
+  OPTIONAL { ?doc schema:mentions ?work . ?work a ?t . VALUES ?t { schema:CreativeWork schema:Book ed:EditionDocument } }
+}
+GROUP BY ?document

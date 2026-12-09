@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <!-- ==================================================================
+       EDIT THIS PAGE: write about YOUR edition between <main> and </main>.
+       It is plain HTML: <h2> for headings, <p> for paragraphs, <a> for links.
+       Keep the four sections; replace the sample text.
+       ================================================================== -->
+  <main class="wrap" id="main">
+    <p class="eyebrow">About</p>
+    <h1>About this edition</h1>
+
+    <h2>The documents</h2>
+    <p>This sample edition presents two short texts about the origin of <i>Frankenstein</i>: the
+      Preface first printed with the novel in 1818, and the Introduction Mary Shelley wrote for the
+      revised edition of 1831. Both describe the wet summer of 1816 near Geneva and the agreement to
+      write ghost stories, but they tell it differently: the Preface names no one, while the
+      Introduction names Byron as the one who proposed it and adds that the Preface was written by
+      Percy Bysshe Shelley.</p>
+
+    <h2>Editorial principles</h2>
+    <p>The texts are excerpts; omitted paragraphs are marked. The transcription follows the Standard
+      Ebooks edition, which is based on the 1831 edition and modernises some spellings. Persons,
+      places and works are linked to <a href="entities.html">entity pages</a> and, through them, to
+      Wikidata and the GND. Identifications the text does not state itself, such as the title of the
+      ghost stories the group read, are recorded as interpretations, with their evidence, their source
+      and our certainty.</p>
+
+    <h2>The data model</h2>
+    <p>The knowledge graph reuses FOAF, Dublin Core Terms, schema.org and SKOS. A few terms of our own
+      (for example <a href="entity.html?id=Interpretation">Interpretation</a> and
+      <a href="entity.html?id=Suggestion">Suggestion</a>) are declared in RDFS, with labels in English and
+      German. Themes are organised in a SKOS concept scheme.</p>
+
+    <h2>Credits</h2>
+    <p>Edited by [Your name], as a project for the course Digital Editions and Semantic Web, University
+      of Vienna, winter term 2026. Texts: public domain. Markup and data: CC BY 4.0.</p>
+    <p class="muted">The site uses <a href="https://github.com/TEIC/CETEIcean">CETEIcean</a> (BSD-2-Clause) to
+      display TEI and <a href="https://github.com/oxigraph/oxigraph">Oxigraph</a> (MIT or Apache-2.0) to run
+      SPARQL in the browser.</p>
+  </main>
+  <!-- ======================== END OF YOUR TEXT ======================== -->
+
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { renderChrome } from "./assets/js/edition.js";
+    renderChrome("about.html");
+  </script>
+</body>
+</html>

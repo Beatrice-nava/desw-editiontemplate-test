@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Index</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap" id="main"><p class="loading">Loading the index…</p></main>
+  <footer id="site-footer"></footer>
+
+  <!-- The index lists everything in your namespace by its type (rdf:type).
+       Subclasses count too: ed:Suggestion is listed under Events because the
+       graph says ed:Suggestion rdfs:subClassOf schema:Event. -->
+  <script type="module">
+    import { renderChrome, loadGraph, esc, $, showError, explainLoadError, kindPattern } from "./assets/js/edition.js";
+
+    await renderChrome("entities.html");
+    try {
+      const g = await loadGraph();
+      const base = g.base;
+      const isA = (type) => `?x a/rdfs:subClassOf* ${type} .`;
+      const sections = [
+        ["People", kindPattern("person")],
+        ["Places", kindPattern("place")],
+        ["Documents of the edition", isA(`<${base}EditionDocument>`)],
+        ["Works", kindPattern("work")],
+        ["Events", isA("schema:Event")],
+        ["Themes", isA("skos:Concept")],
+        ["Interpretations", isA(`<${base}Interpretation>`)],
+        ["Our own vocabulary: classes", isA("rdfs:Class")],
+        ["Our own vocabulary: properties", isA("rdf:Property")],
+      ];
+      const shown = new Set();
+      let html = `<p class="eyebrow">Index</p><h1>People, places, works and more</h1>
+        <p class="muted">Every entry has its own page, built from the knowledge graph.</p>`;
+      for (const [title, pattern] of sections) {
+        const rows = g.select(`SELECT DISTINCT ?x WHERE { ${pattern} FILTER(STRSTARTS(STR(?x), "${base}")) }`)
+          .filter((r) => !shown.has(r.x.value));
+        if (!rows.length) continue;
+        rows.forEach((r) => shown.add(r.x.value));
+        rows.sort((a, b) => g.label(a.x.value).localeCompare(g.label(b.x.value)));
+        html += `<h2>${esc(title)} <span class="muted">(${rows.length})</span></h2>
+          <ul class="entity-list">${rows.map((r) => `<li>${g.termHTML(r.x)}</li>`).join("")}</ul>`;
+      }
+      const rest = g.select(`SELECT DISTINCT ?x WHERE { ?x ?p ?o . FILTER(STRSTARTS(STR(?x), "${base}")) }`)
+        .filter((r) => !shown.has(r.x.value));
+      if (rest.length) {
+        html += `<h2>Other <span class="muted">(${rest.length})</span></h2>
+          <ul class="entity-list">${rest.map((r) => `<li>${g.termHTML(r.x)}</li>`).join("")}</ul>`;
+      }
+      $("#main").innerHTML = html;
+    } catch (e) {
+      showError("#main", "The index could not be loaded", explainLoadError(e));
+    }
+  </script>
+</body>
+</html>

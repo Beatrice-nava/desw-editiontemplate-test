@@ -1,0 +1,282 @@
+# =====================================================================
+#  edition.ttl · the knowledge graph of the edition (SAMPLE)
+#
+#  Sample edition: two accounts of the 1816 ghost-story contest that
+#  led to Frankenstein. Read it, then replace it with your own graph.
+#
+#  The website reads this one file. It shows:
+#   - a page for every IRI that starts with the ed: namespace below,
+#   - the title of every document listed in edition.json,
+#   - labels from rdfs:label, skos:prefLabel, foaf:name or dcterms:title.
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# 1. Prefixes
+#    ed: is YOUR namespace. Change it to your site's address + id/,
+#    e.g. https://your-username.github.io/your-edition/id/
+#    and change "baseIRI" in edition.json to the same value.
+# ---------------------------------------------------------------------
+@prefix ed:      <https://example.org/frankenstein-edition/id/> .
+
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix schema:  <http://schema.org/> .
+@prefix wd:      <http://www.wikidata.org/entity/> .
+@prefix gnd:     <https://d-nb.info/gnd/> .
+
+
+# ---------------------------------------------------------------------
+# 2. Our own terms (RDFS, lecture 7)
+#    Reuse first. Declare only what no vocabulary offers, and give each
+#    term labels in English and German, a comment, a domain and a range.
+# ---------------------------------------------------------------------
+
+ed:EditionDocument a rdfs:Class ;
+    rdfs:subClassOf schema:CreativeWork ;
+    rdfs:label "edition document"@en , "Dokument der Edition"@de ;
+    rdfs:comment "A document transcribed and encoded in this edition. Its TEI file has the same id."@en .
+
+ed:Interpretation a rdfs:Class ;
+    rdfs:subClassOf rdf:Statement ;
+    rdfs:label "interpretation"@en , "Interpretation"@de ;
+    rdfs:comment "An editorial claim about the documents, recorded with its source and our certainty. It names the claim with rdf:subject, rdf:predicate and rdf:object."@en .
+
+ed:Suggestion a rdfs:Class ;
+    rdfs:subClassOf schema:Event ;
+    rdfs:label "suggestion"@en , "Vorschlag"@de ;
+    rdfs:comment "A proposal made by one person to others, as reported in a document."@en .
+
+ed:madeBy a rdf:Property ;
+    rdfs:label "made by"@en , "gemacht von"@de ;
+    rdfs:comment "Links a suggestion to the person who made it."@en ;
+    rdfs:domain ed:Suggestion ;
+    rdfs:range foaf:Person .
+
+ed:addressedTo a rdf:Property ;
+    rdfs:label "addressed to"@en , "gerichtet an"@de ;
+    rdfs:comment "Links a suggestion to a person it was made to."@en ;
+    rdfs:domain ed:Suggestion ;
+    rdfs:range foaf:Person .
+
+ed:ledTo a rdf:Property ;
+    rdfs:label "led to"@en , "führte zu"@de ;
+    rdfs:comment "Links a suggestion to a work that, according to the source, resulted from it."@en ;
+    rdfs:domain ed:Suggestion ;
+    rdfs:range schema:CreativeWork .
+
+ed:evidence a rdf:Property ;
+    rdfs:label "evidence"@en , "Beleg"@de ;
+    rdfs:comment "The passage of the source on which an interpretation rests, quoted exactly."@en ;
+    rdfs:domain ed:Interpretation ;
+    rdfs:range rdfs:Literal .
+
+ed:certainty a rdf:Property ;
+    rdfs:label "certainty"@en , "Sicherheit"@de ;
+    rdfs:comment "How confident the editor is in an interpretation: high, medium or low."@en ;
+    rdfs:domain ed:Interpretation ;
+    rdfs:range rdfs:Literal .
+
+
+# ---------------------------------------------------------------------
+# 3. The documents of the edition
+#    One per TEI file. The id after ed: = the TEI file name = the "id"
+#    in edition.json.
+# ---------------------------------------------------------------------
+
+ed:introduction-1831 a ed:EditionDocument ;
+    dcterms:title "Introduction to Frankenstein (1831)"@en ;
+    dcterms:creator ed:MShelley ;
+    dcterms:date "1831-10-15"^^xsd:date ;
+    schema:locationCreated ed:london ;
+    dcterms:isPartOf ed:frankenstein ;
+    schema:mentions ed:Byron , ed:PShelley , ed:Polidori , ed:MShelley ,
+                    ed:switzerland , ed:lakeGeneva , ed:london ,
+                    ed:childeHarold , ed:mazeppa , ed:fantasmagoriana , ed:preface-1818 ;
+    dcterms:subject ed:theme-contest , ed:theme-authorship , ed:theme-ghost-stories , ed:theme-weather .
+
+ed:preface-1818 a ed:EditionDocument ;
+    dcterms:title "Preface to Frankenstein (1818)"@en ;
+    dcterms:creator ed:PShelley ;              # an interpretation: see section 6
+    dcterms:date "1817-09"^^xsd:gYearMonth ;
+    schema:locationCreated ed:marlow ;
+    dcterms:isPartOf ed:frankenstein ;
+    schema:mentions ed:EDarwin , ed:geneva , ed:alps , ed:marlow , ed:fantasmagoriana ;
+    dcterms:subject ed:theme-contest , ed:theme-ghost-stories , ed:theme-weather , ed:theme-travel .
+
+
+# ---------------------------------------------------------------------
+# 4. People, places and works
+#    Same ids as in data/tei/entities.xml. schema:sameAs links each one
+#    to Wikidata (and the GND where there is an entry).
+# ---------------------------------------------------------------------
+
+ed:MShelley a foaf:Person ;
+    foaf:name "Mary Wollstonecraft Shelley" ;
+    schema:birthDate "1797-08-30"^^xsd:date ;
+    schema:deathDate "1851-02-01"^^xsd:date ;
+    schema:sameAs wd:Q47152 .
+
+ed:PShelley a foaf:Person ;
+    foaf:name "Percy Bysshe Shelley" ;
+    schema:birthDate "1792-08-04"^^xsd:date ;
+    schema:deathDate "1822-07-08"^^xsd:date ;
+    schema:sameAs wd:Q93343 .
+
+ed:Byron a foaf:Person ;
+    foaf:name "Lord Byron" ;
+    schema:birthDate "1788-01-22"^^xsd:date ;
+    schema:deathDate "1824-04-19"^^xsd:date ;
+    schema:sameAs wd:Q5679 .
+
+ed:Polidori a foaf:Person ;
+    foaf:name "John William Polidori" ;
+    schema:birthDate "1795-09-07"^^xsd:date ;
+    schema:deathDate "1821-08-24"^^xsd:date ;
+    schema:sameAs wd:Q364264 , gnd:118920774 .
+
+ed:EDarwin a foaf:Person ;
+    foaf:name "Erasmus Darwin" ;
+    schema:birthDate "1731-12-12"^^xsd:date ;
+    schema:deathDate "1802-04-18"^^xsd:date ;
+    schema:sameAs wd:Q234050 .
+
+ed:switzerland a schema:Place ;
+    rdfs:label "Switzerland"@en , "Schweiz"@de ;
+    schema:sameAs wd:Q39 .
+
+ed:geneva a schema:Place ;
+    rdfs:label "Geneva"@en , "Genf"@de ;
+    schema:containedInPlace ed:switzerland ;
+    schema:sameAs wd:Q71 .
+
+ed:lakeGeneva a schema:Place ;
+    rdfs:label "Lake Geneva"@en , "Genfersee"@de ;
+    schema:sameAs wd:Q6403 .
+
+ed:alps a schema:Place ;
+    rdfs:label "Alps"@en , "Alpen"@de ;
+    schema:sameAs wd:Q1286 .
+
+ed:marlow a schema:Place ;
+    rdfs:label "Marlow"@en ;
+    schema:sameAs wd:Q508998 .
+
+ed:london a schema:Place ;
+    rdfs:label "London"@en ;
+    schema:sameAs wd:Q84 .
+
+ed:frankenstein a schema:Book ;
+    dcterms:title "Frankenstein; or, The Modern Prometheus"@en ;
+    dcterms:creator ed:MShelley ;
+    dcterms:issued "1818"^^xsd:gYear ;
+    schema:sameAs wd:Q150827 .
+
+ed:childeHarold a schema:CreativeWork ;
+    dcterms:title "Childe Harold’s Pilgrimage"@en ;
+    dcterms:creator ed:Byron ;
+    schema:sameAs wd:Q1072741 .
+
+ed:mazeppa a schema:CreativeWork ;
+    dcterms:title "Mazeppa"@en ;
+    dcterms:creator ed:Byron ;
+    dcterms:issued "1819"^^xsd:gYear ;
+    schema:sameAs wd:Q2028190 .
+
+ed:fantasmagoriana a schema:Book ;
+    dcterms:title "Fantasmagoriana"@fr ;
+    dcterms:issued "1812"^^xsd:gYear ;
+    dcterms:language "fr" ;
+    schema:sameAs wd:Q16004434 .
+
+
+# ---------------------------------------------------------------------
+# 5. An event, as reported by one document (lecture 6)
+# ---------------------------------------------------------------------
+
+ed:ghostStoryProposal a ed:Suggestion ;
+    rdfs:label "Byron’s ghost-story proposal"@en , "Byrons Vorschlag, Gespenstergeschichten zu schreiben"@de ;
+    ed:madeBy ed:Byron ;
+    ed:addressedTo ed:MShelley , ed:PShelley , ed:Polidori ;
+    ed:ledTo ed:frankenstein ;
+    dcterms:date "1816"^^xsd:gYear ;
+    dcterms:source ed:introduction-1831 .
+    # The 1818 Preface reports the same agreement but names no one, and says
+    # the narrator and "two other friends" agreed: the sources differ.
+
+
+# ---------------------------------------------------------------------
+# 6. Interpretations: claims with their source and our certainty
+#    Each one names the claim (rdf:subject, rdf:predicate, rdf:object),
+#    quotes its evidence and says where it comes from.
+# ---------------------------------------------------------------------
+
+ed:interp-preface-author a ed:Interpretation ;
+    rdfs:label "Percy Bysshe Shelley wrote the 1818 Preface"@en ;
+    rdf:subject ed:preface-1818 ;
+    rdf:predicate dcterms:creator ;
+    rdf:object ed:PShelley ;
+    dcterms:source ed:introduction-1831 ;
+    ed:evidence "As far as I can recollect, it was entirely written by him."@en ;
+    ed:certainty "high" ;
+    rdfs:comment "The Preface was printed anonymously in the author’s voice. The attribution rests on Mary Shelley’s 1831 Introduction, written fourteen years later."@en .
+
+ed:interp-fantasmagoriana a ed:Interpretation ;
+    rdfs:label "The ghost stories read in 1816 were the Fantasmagoriana"@en ;
+    rdf:subject ed:introduction-1831 ;
+    rdf:predicate schema:mentions ;
+    rdf:object ed:fantasmagoriana ;
+    dcterms:source ed:introduction-1831 ;
+    ed:evidence "Some volumes of ghost stories, translated from the German into French"@en ;
+    ed:certainty "high" ;
+    rdfs:comment "Editorial identification: the text gives no title, but describes a French anthology translated from German, which matches the Fantasmagoriana (1812)."@en .
+
+
+# ---------------------------------------------------------------------
+# 7. A SKOS scheme of themes (lecture 7), used to index the documents
+#    with dcterms:subject (see section 3).
+# ---------------------------------------------------------------------
+
+ed:themes a skos:ConceptScheme ;
+    skos:prefLabel "Themes"@en , "Themen"@de .
+
+ed:theme-composition a skos:Concept ;
+    skos:topConceptOf ed:themes ;
+    skos:prefLabel "composition of the work"@en , "Entstehung des Werks"@de .
+
+ed:theme-contest a skos:Concept ;
+    skos:inScheme ed:themes ;
+    skos:broader ed:theme-composition ;
+    skos:prefLabel "ghost-story contest"@en , "Gespenstergeschichten-Wettstreit"@de .
+
+ed:theme-authorship a skos:Concept ;
+    skos:inScheme ed:themes ;
+    skos:broader ed:theme-composition ;
+    skos:prefLabel "authorship"@en , "Autorschaft"@de .
+
+ed:theme-reading a skos:Concept ;
+    skos:topConceptOf ed:themes ;
+    skos:prefLabel "reading"@en , "Lektüre"@de .
+
+ed:theme-ghost-stories a skos:Concept ;
+    skos:inScheme ed:themes ;
+    skos:broader ed:theme-reading ;
+    skos:prefLabel "ghost stories"@en , "Gespenstergeschichten"@de ;
+    skos:altLabel "tales of spectres"@en .
+
+ed:theme-setting a skos:Concept ;
+    skos:topConceptOf ed:themes ;
+    skos:prefLabel "setting"@en , "Schauplatz"@de .
+
+ed:theme-weather a skos:Concept ;
+    skos:inScheme ed:themes ;
+    skos:broader ed:theme-setting ;
+    skos:prefLabel "weather"@en , "Wetter"@de .
+
+ed:theme-travel a skos:Concept ;
+    skos:inScheme ed:themes ;
+    skos:broader ed:theme-setting ;
+    skos:prefLabel "travel"@en , "Reisen"@de .

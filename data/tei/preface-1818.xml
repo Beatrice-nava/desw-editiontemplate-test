@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="http://www.tei-c.org/release/xml/tei/custom/schema/relaxng/tei_all.rng" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<!--
+  SAMPLE DOCUMENT · the Preface first printed in 1818.
+
+  It was printed anonymously, in the author's voice. Mary Shelley wrote in 1831
+  that Percy Bysshe Shelley wrote it (see introduction-1831.xml, paragraph 14).
+  That attribution is an interpretation: the TEI records it in <author> with
+  @cert, and the graph records it as an ed:Interpretation with its source.
+-->
+<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:lang="en">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>Preface to Frankenstein (1818): excerpt</title>
+        <author ref="entities.xml#PShelley" cert="high">Percy Bysshe Shelley (attributed)</author>
+        <editor>[Your name]</editor>
+      </titleStmt>
+      <publicationStmt>
+        <publisher>Digital Editions and Semantic Web, University of Vienna</publisher>
+        <date when="2026">2026</date>
+        <availability>
+          <licence target="https://creativecommons.org/licenses/by/4.0/">
+            Markup and annotations: CC BY 4.0. Text: public domain.
+          </licence>
+        </availability>
+      </publicationStmt>
+      <sourceDesc>
+        <bibl>
+          <title level="m">Frankenstein: or, The Modern Prometheus</title>, Preface; first printed
+          in the anonymous first edition (<pubPlace>London</pubPlace>, <date when="1818">1818</date>)
+          and reprinted in the revised edition (London: Henry Colburn and Richard Bentley,
+          <date when="1831">1831</date>).
+        </bibl>
+        <bibl type="transcription">
+          Transcription taken from the Standard Ebooks edition of Frankenstein
+          (<ref target="https://standardebooks.org/ebooks/mary-shelley/frankenstein">standardebooks.org</ref>),
+          which follows the 1831 printing and modernises some spellings (the 1818 printing has, for
+          example, “any thing” where this text has “anything”). Check against a facsimile before
+          scholarly use.
+        </bibl>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <editorialDecl>
+        <p>Excerpt: omitted paragraphs are marked with <gi>gap</gi>. Unidentified persons are
+          marked with <gi>rs</gi> and no <att>ref</att>.</p>
+      </editorialDecl>
+    </encodingDesc>
+  </teiHeader>
+
+  <facsimile>
+    <graphic url="https://archive.org/details/frankensteinormo00shel_8"/>
+  </facsimile>
+
+  <text>
+    <body>
+      <div type="preface">
+        <head>Preface (excerpt)</head>
+
+        <p n="1">The event on which this fiction is founded, has been supposed, by
+          <persName ref="entities.xml#EDarwin">Dr. Darwin</persName>, and some of the
+          physiological writers of <placeName>Germany</placeName>, as not of impossible occurrence.
+          I shall not be supposed as according the remotest degree of serious faith to such an
+          imagination; yet, in assuming it as the basis of a work of fancy, I have not considered
+          myself as merely weaving a series of supernatural terrors. The event on which the interest
+          of the story depends is exempt from the disadvantages of a mere tale of spectres or
+          enchantment. It was recommended by the novelty of the situations which it develops; and,
+          however impossible as a physical fact, affords a point of view to the imagination for the
+          delineating of human passions more comprehensive and commanding than any which the
+          ordinary relations of existing events can yield.</p>
+
+        <gap reason="omitted" extent="2 paragraphs"/>
+
+        <p n="4">It is a subject also of additional interest to the author, that this story was
+          begun in the majestic region where the scene is principally laid, and in society which
+          cannot cease to be regretted. I passed the summer of <date when="1816">1816</date> in the
+          environs of <placeName ref="entities.xml#geneva">Geneva</placeName>. The season was cold
+          and rainy, and in the evenings we crowded around a blazing wood fire, and occasionally
+          amused ourselves with <rs type="work" ref="entities.xml#fantasmagoriana" cert="medium">some
+          German stories of ghosts</rs>, which happened to fall into our hands. These tales excited
+          in us a playful desire of imitation.
+          <!-- Who are the "two other friends"? The Preface does not say, and its narrator is
+               "the author", not a named person. We leave them unidentified (no @ref) and say so
+               in a note, rather than guess. -->
+          <rs type="person">Two other friends</rs><note type="editorial">Not identified in the
+          Preface. Compare the account of the same evenings in the 1831 Introduction, where four
+          writers take part.</note> (a tale from the pen of one of whom would be far more acceptable
+          to the public than anything I can ever hope to produce) and myself agreed to write each a
+          story, founded on some supernatural occurrence.</p>
+
+        <p n="5">The weather, however, suddenly became serene; and my two friends left me on a
+          journey among the <placeName ref="entities.xml#alps">Alps</placeName>, and lost, in the
+          magnificent scenes which they present, all memory of their ghostly visions. The following
+          tale is the only one which has been completed.</p>
+
+        <closer>
+          <dateline><placeName ref="entities.xml#marlow">Marlow</placeName>,
+            <date when="1817-09">September, 1817</date>.</dateline>
+        </closer>
+      </div>
+    </body>
+  </text>
+</TEI>

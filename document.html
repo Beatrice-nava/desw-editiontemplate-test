@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <!-- CETEIcean turns TEI elements into custom HTML elements (tei-p, tei-persname …) -->
+  <script src="assets/lib/ceteicean/CETEI.js"></script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="wrap" id="main"><p class="loading">Loading the document…</p></main>
+  <footer id="site-footer"></footer>
+
+  <script type="module">
+    import { renderChrome, loadGraph, esc, $, param, showError, explainLoadError, kindPattern } from "./assets/js/edition.js";
+
+    const TEI = "http://www.tei-c.org/ns/1.0";
+    const config = await renderChrome("");
+    const docs = config.documents || [];
+    const id = param("id") || docs[0]?.id;
+    const index = docs.findIndex((d) => d.id === id);
+
+    try {
+      if (index < 0) throw new Error(`There is no document with the id “${id}” in edition.json.`);
+      const doc = docs[index];
+      const response = await fetch(doc.file, { cache: "no-cache" });
+      if (!response.ok) throw new Error(`${doc.file} could not be loaded (HTTP ${response.status}). Check the "file" for this document in edition.json.`);
+      const xml = await response.text();
+
+      // 1. Read the header and the facsimile from the TEI.
+      const parsed = new DOMParser().parseFromString(xml, "application/xml");
+      const parseError = parsed.querySelector("parsererror");
+      if (parseError) throw new Error(`${doc.file} is not well-formed XML:\n\n${parseError.textContent}`);
+      const first = (name, root = parsed) => root.getElementsByTagNameNS(TEI, name)[0];
+      const titleStmt = first("titleStmt");
+      const sourceDesc = first("sourceDesc");
+      const sourceText = sourceDesc ? [...sourceDesc.getElementsByTagNameNS(TEI, "bibl")].map((b) => b.textContent.replace(/\s+/g, " ").trim()) : [];
+      const licence = first("licence");
+      const graphic = first("graphic", first("facsimile") || parsed.createElement("x"));
+      const facsUrl = graphic?.getAttribute("url");
+
+      // 2. Information about the document from the graph (if it loads).
+      let g = null, graphError = null;
+      try { g = await loadGraph(); } catch (e) { graphError = e; }
+      const title = g ? g.docTitle(id) : (first("title", titleStmt)?.textContent || id);
+      document.title = title + " · " + (config.title || "");
+
+      const facsHTML = !facsUrl ? `<p class="muted">No facsimile linked in the TEI file.</p>`
+        : /\.(jpe?g|png|gif|webp|svg)(\?.*)?$/i.test(facsUrl)
+          ? `<figure class="facsimile"><a href="${esc(facsUrl)}" target="_blank" rel="noopener"><img src="${esc(facsUrl)}" alt="Facsimile of ${esc(title)}"></a></figure>`
+          : `<p><a class="external" href="${esc(facsUrl)}" target="_blank" rel="noopener">View the facsimile</a></p>`;
+
+      let side = "";
+      if (g) {
+        const iri = g.iriOf(id);
+        const group = (kind) => g.select(`SELECT DISTINCT ?x WHERE { <${iri}> schema:mentions ?x . ${kindPattern(kind)} }`)
+          .map((r) => `<li>${g.termHTML(r.x)}</li>`).join("");
+        const themes = g.select(`SELECT ?t WHERE { <${iri}> dcterms:subject ?t }`).map((r) => `<li>${g.termHTML(r.t)}</li>`).join("");
+        const interps = g.select(`SELECT DISTINCT ?i WHERE { ?i a <${g.base}Interpretation> . { ?i rdf:subject <${iri}> } UNION { ?i rdf:object <${iri}> } UNION { ?i dcterms:source <${iri}> } }`)
+          .map((r) => `<li>${g.termHTML(r.i)}</li>`).join("");
+        const block = (h, items) => items ? `<h3>${h}</h3><ul>${items}</ul>` : "";
+        side = block("People", group("person")) + block("Places", group("place")) +
+               block("Works", group("work")) + block("Themes", themes) + block("Interpretations", interps) +
+               `<p><a href="entity.html?id=${encodeURIComponent(id)}">All data about this document</a></p>`;
+      } else {
+        side = `<div class="notice">The knowledge graph could not be loaded, so names are not linked. <a href="check.html">Check the edition</a>.</div>`;
+      }
+
+      const prev = docs[index - 1], next = docs[index + 1];
+      $("#main").innerHTML = `
+        <p class="eyebrow">Document ${index + 1} of ${docs.length}</p>
+        <h1>${esc(title)}</h1>
+        <div class="doc-layout">
+          <article>
+            <p class="legend muted"><span><i class="swatch" style="color:var(--person)"></i>person</span>
+              <span><i class="swatch" style="color:var(--place)"></i>place</span>
+              <span><i class="swatch" style="color:var(--work)"></i>work</span>
+              <span><span class="cert">?</span> editorial identification</span></p>
+            <div id="tei"></div>
+            <nav class="doc-nav" aria-label="Documents">
+              <span>${prev ? `<a href="document.html?id=${encodeURIComponent(prev.id)}">← ${esc(g ? g.docTitle(prev.id) : prev.id)}</a>` : ""}</span>
+              <span>${next ? `<a href="document.html?id=${encodeURIComponent(next.id)}">${esc(g ? g.docTitle(next.id) : next.id)} →</a>` : ""}</span>
+            </nav>
+          </article>
+          <aside class="side">
+            <h3>Source</h3>
+            ${sourceText.map((t) => `<p class="source-note">${esc(t)}</p>`).join("")}
+            ${licence ? `<p class="source-note muted">${esc(licence.textContent.replace(/\s+/g, " ").trim())}</p>` : ""}
+            <h3>Facsimile</h3>${facsHTML}
+            ${side}
+            <p><a href="${esc(doc.file)}">TEI file</a></p>
+          </aside>
+        </div>`;
+
+      // 3. Render the TEI text with CETEIcean, then link names to entity pages.
+      for (const f of [...parsed.getElementsByTagNameNS(TEI, "facsimile")]) f.remove();
+      const ceteicean = new CETEI();
+      ceteicean.makeHTML5(new XMLSerializer().serializeToString(parsed), (html) => {
+        $("#tei").appendChild(html);
+        const kindOf = (el) => {
+          const name = el.localName.replace("tei-", "");
+          const type = el.getAttribute("type");
+          if (name === "persname" || type === "person" || name === "author") return "person";
+          if (name === "placename" || type === "place") return "place";
+          if (name === "title" || type === "work" || type === "bibl") return "work";
+          return "";
+        };
+        for (const el of $("#tei").querySelectorAll("tei-persname[ref], tei-placename[ref], tei-orgname[ref], tei-rs[ref], tei-title[ref], tei-name[ref]")) {
+          const ref = el.getAttribute("ref").split(/\s+/)[0];
+          const target = ref.includes("#") ? ref.split("#").pop() : ref;
+          const a = document.createElement("a");
+          a.className = "ent " + kindOf(el);
+          const isDoc = docs.some((d) => d.id === target);
+          a.href = (isDoc ? "document.html" : "entity.html") + "?id=" + encodeURIComponent(target);
+          if (g) a.title = g.label(g.iriOf(target));
+          while (el.firstChild) a.appendChild(el.firstChild);
+          el.appendChild(a);
+          if (el.hasAttribute("cert")) {
+            const mark = document.createElement("span");
+            mark.className = "cert";
+            mark.textContent = "?";
+            mark.title = `Editorial identification, certainty: ${el.getAttribute("cert")}`;
+            el.appendChild(mark);
+          }
+        }
+        for (const gap of $("#tei").querySelectorAll("tei-gap")) gap.title = `Omitted: ${gap.getAttribute("extent") || "text"}`;
+      });
+    } catch (e) {
+      showError("#main", "The document could not be shown", explainLoadError(e));
+    }
+  </script>
+</body>
+</html>
